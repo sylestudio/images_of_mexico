@@ -5,7 +5,18 @@
  * el navegador pinte el primer parrafo.
  */
 interface Props {
+  /**
+   * El titulo de la pestana y el de la tarjeta al compartir. El nombre de la
+   * pieza —«Los dioses siguen cuidando a sus hijos a traves de su fruto»— es
+   * el titulo de la portada tal cual; las otras rutas lo llevan de sufijo,
+   * detras de su propio asunto y un `·`.
+   */
   title: string;
+  /**
+   * El parrafo de la tarjeta al compartir y el `<meta name="description">`.
+   * Cierra siempre con la firma —«Mural interactivo por Daniel Capistran
+   * Morales»—, que en la portada es la descripcion entera.
+   */
   description?: string;
   bodyClass?: string;
   /**
