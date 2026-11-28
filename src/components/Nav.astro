@@ -73,7 +73,10 @@ const inicio = enlace('inicio', 'inicio');
     <div class="flex items-center gap-3">
       <!-- En `/` el boton baja al mural y abre el alta (lo engancha
            `main.ts` por `data-mural-action`); en `/historia` no hay mural que
-           abrir, asi que el mismo rotulo es un enlace que lleva al de `/`. -->
+           abrir, asi que el mismo rotulo es un enlace que lleva al de `/`.
+           Va a `#registro` y no a `#mural`: el hash tambien abre el alta (ver
+           `PANEL_POR_HASH` en `@mural/main`), asi el rotulo hace lo mismo de
+           los dos lados en vez de dejar a medio camino a quien lo toca. -->
       {pagina === 'inicio' ? (
         <button
           type="button"
@@ -84,7 +87,7 @@ const inicio = enlace('inicio', 'inicio');
         </button>
       ) : (
         <a
-          href={`${BASE}#mural`}
+          href={`${BASE}#registro`}
           class="text-md font-mid tracking-[-0.01em] text-[#9e2b2b] no-underline transition-opacity hover:opacity-75"
         >
           Participa

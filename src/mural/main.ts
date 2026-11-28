@@ -1635,6 +1635,42 @@ function initHeroReveal(img: ImageData): void {
   });
 }
 
+/**
+ * Los recuadros que se pueden pedir desde la URL.
+ *
+ * `/#registro` es el enlace que se reparte —en un QR pegado al puesto, en un
+ * mensaje— para dejar a alguien en el formulario y no en el Hero: el mural
+ * esta una pantalla mas abajo, y pedirle que baje y encuentre el boton pierde
+ * a media fila. `#participa` va al lado porque asi se llama el boton de la
+ * barra, y es el hash que alguien escribe de memoria.
+ *
+ * Ninguno de los dos es un `id` de la pagina, y es a proposito: lo que abre
+ * el recuadro es este codigo, no el ancla del navegador. Con un `id` de ese
+ * nombre el navegador saltaria solo, antes de que el formulario exista.
+ */
+const PANEL_POR_HASH = new Map<string, Exclude<PanelId, null>>([
+  ['#registro', 'registrar'],
+  ['#participa', 'registrar'],
+]);
+
+/**
+ * Baja al mural y abre el recuadro que pida el hash, si pide alguno.
+ *
+ * Al llegar el desplazamiento va `instante`: el suave desde el Hero con la
+ * pagina recien abierta son casi dos segundos de viaje por una pantalla que
+ * todavia se esta pintando. Al cambiar de hash con la pagina ya puesta si
+ * conviene el suave, que es lo que cuenta de donde a donde se fue.
+ */
+function abrirPorHash(instante: boolean): void {
+  const cual = PANEL_POR_HASH.get(location.hash.toLowerCase());
+  if (!cual) return;
+  (document.getElementById('mural') ?? page).scrollIntoView({
+    behavior: instante ? 'auto' : 'smooth',
+    block: 'start',
+  });
+  setOpen(cual);
+}
+
 function initLanding(): void {
   initRevelados();
 
@@ -1644,6 +1680,9 @@ function initLanding(): void {
   // Las muestras de la escala no estan en esta pagina: se fueron con su
   // seccion a «Visualización de datos» y las pinta `./historia.ts` con
   // `pintarMuestrasEscala()` (en `./pagina.ts`), que es el mismo pincel.
+
+  // Lo mismo, pero pedido desde la URL: `/#registro` (ver `abrirPorHash`).
+  window.addEventListener('hashchange', () => abrirPorHash(false));
 
   // Botones del Hero y las secciones que bajan al mural y abren un panel.
   for (const btn of document.querySelectorAll<HTMLElement>('[data-mural-action]')) {
@@ -1885,6 +1924,11 @@ async function start(): Promise<void> {
     });
     window.addEventListener('pagehide', unsubscribe, { once: true });
   }
+
+  // Con todo en pie, lo que haya pedido la URL: `/#registro` abre el alta.
+  // Va al final a proposito —`setOpen` le da el foco al primer campo— y hasta
+  // aqui el formulario no existe.
+  abrirPorHash(true);
 }
 
 /** El pulso solo corre con el mural a la vista. */

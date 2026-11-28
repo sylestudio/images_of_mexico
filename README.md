@@ -242,6 +242,15 @@ abre nada —es un enlace, y lleva a `/timelapse`.
 
 ### Sumarse: seis pantallas
 
+Para repartir el alta —un QR en el puesto, un mensaje— hay un enlace que lleva
+directo a ella: **`/#registro`** (y `/#participa`, por el rótulo del botón).
+Baja al mural y abre el formulario, sin pasar por el Hero ni pedirle a nadie
+que encuentre el botón. Lo engancha `PANEL_POR_HASH` en `@mural/main`, no el
+ancla del navegador: no hay ningún `id` con ese nombre a propósito, porque el
+navegador saltaría solo —antes de que el formulario exista— y el hash se
+resolvería a medias. El mismo hash es el destino del rótulo *Participa* cuando
+se toca desde `/historia`, donde no hay mural que abrir.
+
 El alta no es un formulario largo sino seis pasos, cada uno en una pantalla de
 teléfono sin scrollear, con sus puntos de progreso arriba:
 
