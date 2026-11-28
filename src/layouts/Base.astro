@@ -41,7 +41,14 @@ const portada = Astro.site && imagen ? new URL(`${BASE}${imagen}`, Astro.site).h
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="icon" href={`${BASE}favicon.svg`} type="image/svg+xml" />
+    <!-- El icono de la pestana es la ilustracion misma, no un logo aparte:
+         `Mural/Final.svg` es el archivo que se publica y el que ya baja la
+         pagina, asi que el navegador lo toma de su cache en vez de pedir otra
+         cosa. Pesa 1,2 MB y a 16 px es una maranita; si alguna vez hace falta
+         que se lea de lejos, el relevo natural es `Mural/Final.tlacuilo.svg`
+         —la figura sola, 133 KB— o el `favicon.svg` de dos manchas que estaba
+         aqui antes, que sigue publicado. -->
+    <link rel="icon" href={`${BASE}Mural/Final.svg`} type="image/svg+xml" />
 
     {canonica && <link rel="canonical" href={canonica} />}
     <meta property="og:type" content="website" />
@@ -50,6 +57,10 @@ const portada = Astro.site && imagen ? new URL(`${BASE}${imagen}`, Astro.site).h
     {description && <meta property="og:description" content={description} />}
     {canonica && <meta property="og:url" content={canonica} />}
     {portada && <meta property="og:image" content={portada} />}
+    {portada && <meta property="og:image:width" content="1200" />}
+    {portada && <meta property="og:image:height" content="630" />}
+    {portada && <meta property="og:image:alt" content="La red del mural: una espiral de manchas de acuarela unidas por lineas, con el tlacuilo dibujado en el centro." />}
+    <meta property="og:locale" content="es_MX" />
     <meta name="twitter:card" content={portada ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={title} />
     {description && <meta name="twitter:description" content={description} />}

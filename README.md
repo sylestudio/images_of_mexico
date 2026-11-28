@@ -113,10 +113,14 @@ bundle.
 Son **dos Workers sobre la misma rama de código**, cada uno con su rama y sus
 variables de build:
 
-| Worker | Rama | Datos |
-| --- | --- | --- |
-| `images-of-mexico` | `master` | los registros reales de Supabase |
-| `images-of-mexico-simulado` | `test` | el banco de 1800, sin base de datos |
+| Worker | Rama | Dominio | Datos |
+| --- | --- | --- | --- |
+| `images-of-mexico` | `master` | `mural.syle.studio` | los registros reales de Supabase |
+| `images-of-mexico-simulado` | `test` | `test-mural.syle.studio` | el banco de 1800, sin base de datos |
+
+Los dos comparten `wrangler.jsonc`: sin ese archivo, Workers Builds corría
+`astro add cloudflare` en cada build y recompilaba con `npm run build`,
+saltándose `scripts/build-ci.sh`.
 
 El de pruebas va **sin** las credenciales de Supabase a propósito: así
 `supabaseConfigured()` da false, cae a `localStorage` y nadie que se registre
@@ -143,7 +147,16 @@ bundle sale sin ellas):
 ```
 PUBLIC_SUPABASE_URL
 PUBLIC_SUPABASE_ANON_KEY
+SITE_URL
 ```
+
+`SITE_URL` es el dominio con el que se arman `canonical`, `og:url` y
+`og:image`. No lleva `PUBLIC_` porque no viaja al navegador: la consume Astro
+al compilar (`site` en `astro.config.mjs`). Su default es producción, así que
+**la única que la necesita de verdad es la pantalla de pruebas**, para no
+anunciarse con el dominio de producción. Hasta que esto existió, `Astro.site`
+era undefined y esas tres etiquetas no se emitían: compartir el link daba una
+tarjeta sin imagen.
 
 En local nada de esto estorba: el valor sale del `.env`, que Vite lee por su
 cuenta y gana sobre el script.
