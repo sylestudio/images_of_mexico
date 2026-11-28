@@ -1,0 +1,16 @@
+{
+  // Sitio estatico: el Worker solo sirve lo que deja `astro build` en dist/.
+  // Sin este archivo Workers Builds corre `astro add cloudflare` en cada build
+  // y vuelve a compilar con `npm run build`, saltandose scripts/build-ci.sh.
+  //
+  // Dos Workers usan este mismo archivo; Workers Builds reemplaza `name` con el
+  // del Worker de cada rama:
+  //   images-of-mexico           <- master -> mural.syle.studio
+  //   images-of-mexico-simulado  <- test   -> test-mural.syle.studio
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "images-of-mexico",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}
