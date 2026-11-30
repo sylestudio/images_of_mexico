@@ -257,6 +257,16 @@ abre nada —es un enlace, y lleva a `/timelapse`.
 
 Para repartir el alta —un QR en el puesto, un mensaje— hay un enlace que lleva
 directo a ella: **`/#registro`** (y `/#participa`, por el rótulo del botón).
+El QR lo pinta `tools/qr.mjs`, que sale en SVG porque el destino es papel:
+
+```sh
+node tools/qr.mjs "https://mural.syle.studio/#registro"   # deja qr.svg
+node tools/qr.mjs "https://mural.syle.studio/#registro" -n H -s cartel.svg
+```
+
+El nivel de corrección default es **Q** —recupera un cuarto del código— y no
+el M de costumbre, porque esto va pegado a una mesa donde se raya y se mancha.
+
 Baja al mural y abre el formulario, sin pasar por el Hero ni pedirle a nadie
 que encuentre el botón. Lo engancha `PANEL_POR_HASH` en `@mural/main`, no el
 ancla del navegador: no hay ningún `id` con ese nombre a propósito, porque el
@@ -1450,6 +1460,7 @@ tools/zonas.py       fuera del build · escribe el .zones.json del dibujo
                      los cuatro desde el SVG (numpy, scipy, scikit-image, Pillow)
 tools/aligerar.mjs   fuera del build · recorta los decimales de los SVG (svgo)
 tools/registros.mjs  fuera del build · agrega gente al banco simulado
+tools/qr.mjs         fuera del build · el QR del enlace al alta (ver Sumarse)
 ```
 
 Los imports entre capas van por alias (`@core/*`, `@io/*`, `@data/*`,
