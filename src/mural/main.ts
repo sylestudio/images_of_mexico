@@ -50,6 +50,7 @@ import { registroForm, type RegistroAddResult, type RegistroForm } from '@ui/reg
 import { Tooltip } from '@ui/tooltip';
 import { createHeroReveal, type HeroReveal } from './heroReveal';
 import { crearCodices, montarCodices } from './codices';
+import { trazarFiguraFondo } from './figuraTrazada';
 import { crearTrazado } from './trazado';
 import { initRevelados, pintarFondoDatos } from './pagina';
 import { initCitas } from './citas';
@@ -1731,6 +1732,12 @@ function initLanding(): void {
   // Los frisos de codice de las secciones que los pidieron en su markup
   // (`data-codices`); el del mural lo cuelga el propio kiosco, arriba.
   montarCodices();
+
+  // Y detras de la mesa de referencias, la figura trazandose sola: la misma
+  // de «El mito de Quetzalcóatl» en `/historia`.
+  const concepto = document.getElementById('concepto');
+  const conceptoFigura = document.getElementById('concepto-figura') as HTMLCanvasElement | null;
+  if (concepto && conceptoFigura) trazarFiguraFondo(conceptoFigura, concepto);
 
   // Los botones «Copiar cita» de las referencias.
   initCitas();

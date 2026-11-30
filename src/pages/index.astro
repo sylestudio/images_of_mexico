@@ -489,8 +489,27 @@ const REFERENCIAS_JSONLD = {
          sobre la mesa antes del primer trazo, agrupadas por lo que cada tanda
          vino a resolver. Los grupos y sus pies salen de `CONCEPTO_GRUPOS`,
          arriba, y cierra con el parrafo del lienzo abierto. -->
-    <section id="concepto" class="scroll-mt-[60px] border-t border-line/80 bg-paper/60 py-20 px-5 telefono:py-12 telefono:px-3.5">
-      <div class="mx-auto max-w-[1120px]">
+    <section id="concepto" class="relative isolate scroll-mt-[60px] border-t border-line/80 bg-paper/60 py-20 px-5 telefono:py-12 telefono:px-3.5">
+      <!-- Fondo: la figura del mural trazandose sola, la misma de «El mito de
+           Quetzalcóatl» (`trazarFiguraFondo()` en
+           `src/mural/figuraTrazada.ts`). Detras de la mesa de referencias va
+           lo que salio de ella.
+
+           El andamio es el de las otras secciones con fondo: el recorte al
+           ras (`overflow: clip`, que no hace contenedor de scroll y deja
+           pegar al `sticky`), el riel que se sale una pantalla por arriba y
+           otra por abajo para que la figura este pegada desde que la seccion
+           entra hasta que termina de salir, y la escena pegada bajo la
+           barra. -->
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-clip select-none">
+        <div class="absolute inset-x-0 top-[-100dvh] bottom-[-100dvh]">
+          <div class="sticky top-[60px] h-[calc(100dvh-60px)] w-full">
+            <canvas id="concepto-figura" class="h-full w-full opacity-40"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative mx-auto max-w-[1120px]">
         <!-- El revelado va en la envoltura y no en el <h2>: el titulo tiene
              su propia animacion de opacidad (la brasa) y una animacion le
              gana a la transicion del revelado. -->
