@@ -995,10 +995,11 @@
     overflow: hidden;
 
     --tool: 48px;          /* lado del boton redondo */
+    --rotulo: 17px;        /* el nombre escrito debajo del icono */
     --edge: 26px;          /* margen al borde de la pantalla */
     --safe: env(safe-area-inset-bottom, 0px);
-    /* Alto que la fila de iconos le roba al mural. */
-    --bar: calc(var(--tool) + var(--edge) + var(--safe));
+    /* Alto que la fila de iconos le roba al mural: el circulo y su rotulo. */
+    --bar: calc(var(--tool) + var(--rotulo) + var(--edge) + var(--safe));
 
     /* Carmin sobre papel crema. El acento se redefine en este scope y no en
        el tema para no tenir tambien la app de autor (`index.html`): todas las
@@ -1067,6 +1068,109 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+
+  /* Cada icono con su nombre debajo: lo que se toca sigue siendo el circulo,
+     el rotulo solo lo nombra. La caja no tiene fondo ni borde —si lo tuviera,
+     la fila dejaria de leerse como una fila de iconos. */
+  .tool-caja {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tool-texto {
+    max-width: calc(var(--tool) + 22px);
+    font-size: 10px;
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-align: center;
+    color: var(--color-muted, #6b6054);
+    /* El rotulo no recibe el toque: el dedo que cae entre dos nombres no
+       tiene que acertarle a ninguno. */
+    pointer-events: none;
+    text-shadow: 0 1px 0 rgb(255 253 248 / 0.9);
+  }
+
+  /* Con el recuadro abierto, el nombre acompana al icono encendido. */
+  .tool-caja:has(.tool.active) .tool-texto { color: var(--color-accent); }
+
+  /* --------------------------------------------- el cartel fisico (velo) */
+
+  /* El velo del cartel impreso: encima de todo, barra de navegacion
+     incluida, porque lo unico que hay que mirar es la lamina. Lo cuelga
+     `main.ts` del `<body>`, asi que no hereda el scope del kiosco. */
+  .cartel-visor {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 48px);
+    background: rgb(26 20 16 / 0.92);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    /* Fuera de la ilustracion, el velo entero es el boton de salir. */
+    cursor: zoom-out;
+    animation: entra 0.18s ease-out;
+  }
+
+  .cartel-visor.hidden { display: none; }
+
+  /* El velo recibe el foco al abrirse para que Escape y el tabulador sean
+     suyos, pero no se dibuja: no es un control. */
+  .cartel-visor:focus { outline: none; }
+
+  /* La lamina entra completa, sin recortarse ni estirarse: es una foto de una
+     pieza impresa y su proporcion es parte de la pieza. */
+  .cartel-visor-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.55);
+    cursor: default;
+  }
+
+  /* La × sola, sin boton dibujado alrededor: sobre el velo no hace falta
+     recuadro para saber que se toca, y el unico adorno encima del cartel
+     seria ruido. La caja de 42px se queda —invisible— porque es lo que un
+     dedo necesita para acertarle a un glifo de 26. */
+  .cartel-visor-cerrar {
+    position: absolute;
+    top: clamp(10px, 2.4vw, 22px);
+    right: clamp(10px, 2.4vw, 22px);
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    /* La × es un glifo y no un trazo: no hay nada mas que decir y asi se lee
+       igual en cualquier tamano. */
+    font-size: 30px;
+    line-height: 1;
+    border: 0;
+    background: none;
+    color: rgb(255 255 255 / 0.75);
+    cursor: pointer;
+    transition: color 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .cartel-visor-cerrar:hover { color: #fff; }
+  }
+  .cartel-visor-cerrar:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  /* Mientras el velo esta puesto, la pagina de detras no se mueve. */
+  html.sin-scroll { overflow: hidden; }
 
   /* ----------------------------------------------------------- la lupa */
 
@@ -1496,10 +1600,18 @@
   /* ----------------------------------------------------------- telefono */
 
   @media (width < 560px) {
-    .kiosk { --tool: 54px; --edge: 18px; }
+    /* Cinco iconos con su nombre tienen que caber en un renglon de telefono:
+       el circulo baja de 54 a 48 (sigue por encima del minimo de 44 que pide
+       un pulgar) y la fila cierra el hueco entre ellos. */
+    .kiosk { --tool: 48px; --rotulo: 16px; --edge: 18px; }
     .timelapse { --tool: 54px; }
 
     .tool svg { width: 24px; height: 24px; }
+
+    /* En el telefono los cinco nombres tienen que caber en el renglon aunque
+       la pantalla sea de 320 px: el rotulo encoge un punto y se queda en una
+       linea. El mas largo —«Cartel físico»— es el que fija la medida. */
+    .tool-texto { font-size: 9.5px; max-width: calc(var(--tool) + 14px); }
 
     /* El recuadro sube como hoja desde la barra, sin tapar todo el mural. */
     .panel {

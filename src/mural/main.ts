@@ -146,7 +146,7 @@ const panels = el('div', { class: 'flex flex-auto min-h-0' });
 const searchPanel = el('div', { class: 'panel hidden' });
 const addPanel = el('div', { class: 'panel hidden' });
 const tools = el('div', {
-  class: 'flex flex-none justify-end gap-2 telefono:justify-center telefono:gap-3.5',
+  class: 'flex flex-none justify-end gap-2.5 telefono:justify-center telefono:gap-2',
 });
 panels.append(searchPanel, addPanel);
 
@@ -408,6 +408,11 @@ const ICONS = {
   // El triangulo de reproducir: lleva al timelapse, que es una pelicula del
   // mural y se anuncia como tal.
   pintado: '<circle cx="12" cy="12" r="8.6"/><path d="M10.1 8.3l5.6 3.7-5.6 3.7z"/>',
+  // Una lamina enmarcada: el cartel impreso. Lo que se abre no es otro mando
+  // del lienzo vivo sino la foto de la pieza fisica, y el icono lo dice.
+  cartel: '<rect x="3.6" y="4.4" width="16.8" height="15.2" rx="2"/>'
+    + '<path d="M3.6 16.2l4.6-4.3 3.4 3.1 3.1-2.7 6.1 5.2"/>'
+    + '<circle cx="15.4" cy="9.1" r="1.25"/>',
 };
 
 function iconButton(icon: keyof typeof ICONS, label: string, onClick: () => void): HTMLButtonElement {
@@ -433,6 +438,25 @@ function iconLink(icon: keyof typeof ICONS, label: string, href: string): HTMLAn
   return a;
 }
 
+/**
+ * El rotulo bajo el icono: una palabra, no una frase.
+ *
+ * Los iconos solos se adivinaban —un marco, cuatro esquinas, un triangulo— y
+ * el `title` solo aparece con raton y despues de esperar. El nombre va debajo
+ * en cuerpo chico para que la fila siga siendo una fila de iconos y no una de
+ * botones con texto: lo que se toca sigue siendo el circulo.
+ *
+ * El rotulo no es un `<label>` ni entra en el nombre accesible: el boton ya se
+ * anuncia con su `aria-label`, que es mas explicito que la palabra de abajo
+ * («Acercar el cartel» contra «Zoom»), asi que va con `aria-hidden` para no
+ * oirse dos veces.
+ */
+function conRotulo(control: HTMLElement, texto: string): HTMLElement {
+  const rotulo = el('span', { class: 'tool-texto', text: texto });
+  rotulo.setAttribute('aria-hidden', 'true');
+  return el('div', { class: 'tool-caja' }, [control, rotulo]);
+}
+
 const btnBuscar = iconButton('buscar', 'Buscar persona', () => toggle('buscar'));
 const btnRegistrar = iconButton('registrar', 'Registrar persona', () => toggle('registrar'));
 const btnLupa = iconButton('lupa', 'Acercar el cartel', () => toggle('lupa'));
@@ -445,7 +469,85 @@ const btnPintado = iconLink(
   'Ver cómo se fue pintando el mural',
   `${import.meta.env.BASE_URL}timelapse`
 );
-tools.append(btnPintado, btnLupa, btnBuscar, btnRegistrar);
+const btnCartel = iconButton('cartel', 'Ver el cartel físico', () => abrirCartel());
+tools.append(
+  conRotulo(btnPintado, 'Timelapse'),
+  conRotulo(btnLupa, 'Zoom'),
+  conRotulo(btnCartel, 'Cartel físico'),
+  conRotulo(btnBuscar, 'Buscar'),
+  conRotulo(btnRegistrar, 'Registrar')
+);
+
+// -------------------------------------------------------- el cartel fisico
+
+/**
+ * La foto de la pieza impresa, a pantalla completa.
+ *
+ * No es un recuadro mas de la fila —esos se abren sobre el mural y lo dejan
+ * ver— sino un velo encima de todo: lo que hay que mirar es el cartel, y el
+ * lienzo vivo de detras solo estorbaria. Sale con la × de la esquina, tocando
+ * fuera de la ilustracion o con Escape.
+ *
+ * Va colgado del `<body>` y no del kiosco porque el kiosco empieza debajo de
+ * la barra de navegacion: dentro de el, «pantalla completa» serian dos tercios
+ * de pantalla con la barra asomando arriba.
+ *
+ * La imagen pesa un par de megas, asi que el `src` se pone en el primer
+ * toque: quien no abra el cartel no lo baja.
+ */
+const CARTEL_FISICO = `${import.meta.env.BASE_URL}cartel/cartel.webp`;
+const cartelImg = el('img', {
+  class: 'cartel-visor-img',
+  alt: 'El cartel impreso: la figura de Quetzalcóatl trazada con los testimonios, '
+    + 'en rojo sobre papel crema.',
+  decoding: 'async',
+});
+const btnCerrarCartel = el('button', {
+  class: 'cartel-visor-cerrar',
+  type: 'button',
+  title: 'Cerrar',
+  text: '×',
+});
+btnCerrarCartel.setAttribute('aria-label', 'Cerrar el cartel');
+const cartelVisor = el('div', { class: 'cartel-visor hidden' }, [cartelImg, btnCerrarCartel]);
+cartelVisor.setAttribute('role', 'dialog');
+cartelVisor.setAttribute('aria-modal', 'true');
+cartelVisor.setAttribute('aria-label', 'El cartel físico');
+// El foco entra en el velo y no en la ×: la × ya no tiene boton dibujado
+// alrededor, asi que su anillo de foco se veria como el recuadro que
+// acabamos de quitar. Desde el velo, un Tab llega a ella igual.
+cartelVisor.tabIndex = -1;
+document.body.append(cartelVisor);
+
+let cartelAbierto = false;
+
+function abrirCartel(): void {
+  if (cartelAbierto) return;
+  if (!cartelImg.getAttribute('src')) cartelImg.src = CARTEL_FISICO;
+  cartelAbierto = true;
+  cartelVisor.classList.remove('hidden');
+  // Con el velo puesto, la rueda y el dedo no tienen que mover la pagina de
+  // detras: al cerrar se vuelve justo donde se estaba.
+  document.documentElement.classList.add('sin-scroll');
+  cartelVisor.focus({ preventScroll: true });
+}
+
+function cerrarCartel(): void {
+  if (!cartelAbierto) return;
+  cartelAbierto = false;
+  cartelVisor.classList.add('hidden');
+  document.documentElement.classList.remove('sin-scroll');
+  btnCartel.focus({ preventScroll: true });
+}
+
+btnCerrarCartel.addEventListener('click', cerrarCartel);
+// Tocar fuera de la ilustracion cierra; sobre ella, no: en el telefono el
+// cartel ocupa casi todo el velo y cerrarlo al tocarlo seria imposible de
+// mirar.
+cartelVisor.addEventListener('click', (e) => {
+  if (e.target === cartelImg) return;
+  cerrarCartel();
+});
 
 // ---------------------------------------------------------------- recuadros
 
@@ -566,6 +668,8 @@ const PASOS = new Map<string, readonly [number, number]>([
 ]);
 
 document.addEventListener('keydown', (e) => {
+  // El cartel esta encima de todo: mientras este abierto, Escape es suyo.
+  if (e.key === 'Escape' && cartelAbierto) { cerrarCartel(); return; }
   if (e.key === 'Escape' && open) setOpen(null);
   if (open !== 'lupa') return;
   const target = e.target as Element | null;

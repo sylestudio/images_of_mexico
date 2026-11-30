@@ -13,8 +13,8 @@ línea marca más o menos según la gente que tenga encima: si se ve la
 serpiente es porque hay gente suficiente para haberla trazado.
 
 **El producto es `index`** (`/`): el mural a pantalla completa, con sus datos
-reales en Supabase y cuatro iconos al pie para ver cómo se pintó, acercarse al
-cartel, sumarse o buscar a alguien.
+reales en Supabase y cinco iconos al pie para ver cómo se pintó, acercarse al
+cartel, mirar el cartel impreso, sumarse o buscar a alguien.
 
 **La ilustración es `public/Mural/Final.svg`**, el cartel terminado: un códice
 en espiral que relata el **tlacuilo** sentado en el centro. La serpiente
@@ -247,11 +247,29 @@ puesta.
 
 Arriba no hay nada: la ilustración ocupa todo. Al pie, anclados abajo a la
 derecha —y a lo ancho en teléfono, al alcance del pulgar, respetando el área
-segura— hay cuatro iconos: **reproducir** (la película del mural, ver *El
-timelapse*), **encuadre** (la lupa, ver *La lupa: mirar de cerca*), **lupa de
-buscar** y **persona+**. Los tres últimos abren su recuadro **hacia arriba**:
-se abre uno por vez, el mismo icono lo cierra y `Esc` también. El primero no
-abre nada —es un enlace, y lleva a `/timelapse`.
+segura— hay cinco iconos, cada uno con su nombre escrito debajo en cuerpo
+chico: **Timelapse** (la película del mural, ver *El timelapse*), **Zoom** (la
+lupa, ver *La lupa: mirar de cerca*), **Cartel físico** (ver *El cartel
+impreso*), **Buscar** y **Registrar**. Los dos últimos y el zoom abren su
+recuadro **hacia arriba**: se abre uno por vez, el mismo icono lo cierra y
+`Esc` también. El de timelapse no abre nada —es un enlace, y lleva a
+`/timelapse`—, y el del cartel físico abre un velo a pantalla completa.
+
+El rótulo es texto, no parte del botón: lo que se toca sigue siendo el círculo,
+y va con `aria-hidden` porque el botón ya se anuncia con su `aria-label`, que
+dice más que la palabra de abajo («Acercar el cartel» contra «Zoom»).
+
+### El cartel impreso
+
+La pieza también existe en papel, y el icono de **Cartel físico** la muestra:
+`public/cartel/cartel.webp` a pantalla completa sobre un velo oscuro, con una
+× en la esquina. Sale con esa ×, tocando fuera de la ilustración o con `Esc`,
+que mientras el velo está puesto es suyo y no de los recuadros.
+
+El velo cuelga del `<body>` y no del kiosco —dentro del kiosco, que empieza
+debajo de la barra, «pantalla completa» serían dos tercios de pantalla con la
+barra asomando—, y la imagen pesa un par de megas, así que su `src` se pone en
+el primer toque: quien no abra el cartel no lo baja.
 
 ### Sumarse: seis pantallas
 
@@ -577,7 +595,7 @@ aceptando varias capas.
 El mural de `/` aparece ya pintado: quien llega quiere ver la figura, no
 esperarla. Pero la figura es el trabajo de dos mil personas a lo largo de dos
 meses, y eso no se cuenta con un número al pie. El botón de reproducir —el
-primero de los cuatro iconos al pie del mural— lleva a una página donde el
+primero de los cinco iconos al pie del mural— lleva a una página donde el
 cartel arranca en blanco y se va llenando, del día del primer registro al del
 último, de corrido y en unos veintiséis segundos.
 
