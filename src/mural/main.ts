@@ -524,6 +524,7 @@ function setOpen(which: PanelId): void {
   // llevarse el gesto para desplazar la pagina.
   view.classList.toggle('lupa-viva', which === 'lupa');
   view.style.touchAction = which === 'lupa' ? 'none' : '';
+  gestosLupa(which === 'lupa');
 
   if (which === 'lupa') {
     mostrarZoom();
@@ -878,6 +879,15 @@ const PULSE_MS = 1500;
  * libre.
  */
 const FPS = tactil ? 30 : 60;
+/**
+ * Los fotogramas del mural mientras la pagina se desplaza, en el escritorio.
+ *
+ * El dibujo no se para —se lo esta mirando llegar— pero tampoco hace falta
+ * que pida los 60: un fotograma del mural son miles de trazadas, y a 60 el
+ * hilo principal no deja hueco para el desplazamiento de la propia pagina.
+ * A 24 el lapiz sigue avanzando a la vista y el scroll vuelve a ir suelto.
+ */
+const FPS_SCROLL = 24;
 let animRaf = 0;
 let ultimoFrame = 0;
 let muralVisible = true;
@@ -899,7 +909,10 @@ trazado.animar(!menosMovimiento?.matches);
 function quiereAnimar(): boolean {
   if (menosMovimiento?.matches) return false;
   if (document.hidden || !drawing) return false;
-  if (!muralVisible || desplazando) return false;
+  if (!muralVisible) return false;
+  // En el telefono el bucle se apaga del todo mientras el gesto dura; en el
+  // escritorio solo baja de fotogramas (ver `pausarEnScroll`).
+  if (desplazando && tactil) return false;
   // El lapiz no para mientras el cartel este a la vista: es lo unico que
   // dibuja el codice, asi que si se detuviera no quedaria dibujo. Lo demas
   // —la red apartandose, el pulso de una marca— va y viene encima.
@@ -920,7 +933,7 @@ function animar(): void {
     animRaf = 0;
     if (!quiereAnimar()) return;
     const dt = Math.min(0.1, (ahora - ultimoFrame) / 1000);
-    if (dt >= 1 / FPS) {
+    if (dt >= 1 / (desplazando ? FPS_SCROLL : FPS)) {
       ultimoFrame = ahora;
       trazado.avanzar(dt);
       if (red) redViva = evadir(red, cursor, RENDER.red, dt);
@@ -950,25 +963,29 @@ document.addEventListener('visibilitychange', () => {
  * gesto termina, con una espera corta: lo justo para que el scroll suelte el
  * hilo.
  *
- * En el escritorio no se para. La red respira todo el tiempo que esta a la
- * vista y detenerla justo mientras la pagina la trae a cuadro era cortar el
- * movimiento en el unico momento en que se la estaba mirando llegar; ahi el
- * fotograma sobra y el scroll lo mueve el sistema, no el hilo.
+ * En el escritorio no se para: solo baja a `FPS_SCROLL`. La red respira todo
+ * el tiempo que esta a la vista y detenerla justo mientras la pagina la trae
+ * a cuadro era cortar el movimiento en el unico momento en que se la estaba
+ * mirando llegar. Pero dejarla a 60 tampoco salia gratis —un fotograma del
+ * mural es lo mas caro de la pagina— y era parte de lo que hacia que bajar
+ * por esta seccion se sintiera pesado. A menos fotogramas el dibujo se sigue
+ * viendo avanzar y el hilo le devuelve el gesto al navegador.
  */
 function pausarEnScroll(): void {
-  if (!tactil) return;
   let timer = 0;
   window.addEventListener('scroll', () => {
     desplazando = true;
-    detenerAnimacion();
-    // El Hero tambien: su trazado es mas barato que el mural, pero el primer
-    // scroll de la pagina ocurre justo encima de el.
-    heroReveal?.pause();
+    if (tactil) {
+      detenerAnimacion();
+      // El Hero tambien: su trazado es mas barato que el mural, pero el
+      // primer scroll de la pagina ocurre justo encima de el.
+      heroReveal?.pause();
+    }
     clearTimeout(timer);
     timer = window.setTimeout(() => {
       desplazando = false;
       animar();
-      if (heroALaVista) heroReveal?.play();
+      if (tactil && heroALaVista) heroReveal?.play();
     }, 140);
   }, { passive: true });
 }
@@ -1520,8 +1537,19 @@ for (const fin of ['pointerup', 'pointercancel'] as const) {
   });
 }
 
-view.addEventListener('wheel', (e) => {
-  if (open !== 'lupa') return;
+/**
+ * La rueda sobre el lienzo: acercarse y recorrer el cartel.
+ *
+ * Solo esta escuchando con la lupa abierta, y eso es lo que importa aqui. Un
+ * escucha de `wheel` que pueda llamar a `preventDefault` le quita al
+ * navegador el scroll de hilo aparte: cada muesca de la rueda tiene que
+ * esperar a que el hilo principal conteste, y el hilo principal del mural
+ * esta pintando la red. Puesto todo el tiempo, bajar por la seccion del
+ * mural iba a tirones aunque la rueda no estuviera haciendo nada. Fuera de
+ * la lupa no hay escucha y la pagina se desplaza sola, como en el resto de
+ * las secciones (ver `gestosLupa`).
+ */
+const ruedaLupa = (e: WheelEvent): void => {
   e.preventDefault();
   // Un deslizamiento lateral del trackpad recorre el cartel a lo ancho, que
   // es lo que el gesto significa en cualquier otra parte; de arriba abajo
@@ -1533,7 +1561,7 @@ view.addEventListener('wheel', (e) => {
   // Exponencial: cada muesca multiplica, asi acercarse y alejarse cuestan lo
   // mismo y el gesto no se acelera al estar ya cerca.
   acercar(vista.zoom * Math.exp(-e.deltaY * 0.0022), enLienzo(e.clientX, e.clientY));
-}, { passive: false });
+};
 
 /**
  * Doble clic: un salto de acercamiento al punto senalado, y con Alt o Mayus,
@@ -1563,8 +1591,7 @@ function medirDedos(toques: TouchList): { x: number; y: number; d: number } | nu
   };
 }
 
-view.addEventListener('touchstart', (e) => {
-  if (open !== 'lupa') return;
+const pinzaInicio = (e: TouchEvent): void => {
   e.preventDefault();
   pinza = medirDedos(e.touches);
   // Con la lupa puesta el dedo recorre el cartel, pero un toque quieto sigue
@@ -1572,10 +1599,10 @@ view.addEventListener('touchstart', (e) => {
   const t = e.touches.length === 1 ? e.touches[0] : null;
   toque = t ? { x: t.clientX, y: t.clientY, t: performance.now() } : null;
   tooltip.hide();
-}, { passive: false });
+};
 
-view.addEventListener('touchmove', (e) => {
-  if (open !== 'lupa' || !pinza) return;
+const pinzaMueve = (e: TouchEvent): void => {
+  if (!pinza) return;
   e.preventDefault();
   const ahora = medirDedos(e.touches);
   if (!ahora) return;
@@ -1588,7 +1615,33 @@ view.addEventListener('touchmove', (e) => {
   }
   correrVista((ahora.x - pinza.x) * k, (ahora.y - pinza.y) * k);
   pinza = ahora;
-}, { passive: false });
+};
+
+/**
+ * Pone y quita los gestos de la lupa, que son los que se quedan con el scroll.
+ *
+ * Los tres —rueda y los dos del dedo— tienen que poder llamar a
+ * `preventDefault`, y por eso mismo no pueden estar puestos mientras el
+ * mural es solo un dibujo por el que se pasa de camino a la seccion
+ * siguiente: ahi el gesto es desplazar la pagina y el navegador tiene que
+ * poder hacerlo sin preguntar. Se enchufan al abrir la lupa y se van al
+ * cerrarla, que es exactamente cuando el lienzo deja de ser un mapa.
+ */
+let gestosPuestos = false;
+function gestosLupa(si: boolean): void {
+  if (si === gestosPuestos) return;
+  gestosPuestos = si;
+  if (si) {
+    view.addEventListener('wheel', ruedaLupa, { passive: false });
+    view.addEventListener('touchstart', pinzaInicio, { passive: false });
+    view.addEventListener('touchmove', pinzaMueve, { passive: false });
+    return;
+  }
+  view.removeEventListener('wheel', ruedaLupa);
+  view.removeEventListener('touchstart', pinzaInicio);
+  view.removeEventListener('touchmove', pinzaMueve);
+  pinza = null;
+}
 
 for (const fin of ['touchend', 'touchcancel'] as const) {
   view.addEventListener(fin, (e) => {
@@ -1752,9 +1805,28 @@ function initLanding(): void {
     };
 
     // Rueda y trackpad: solo hacia abajo (hacia arriba ya no hay nada).
-    window.addEventListener('wheel', (e) => {
+    //
+    // El escucha se pone y se quita segun donde este la pagina. Tiene que
+    // poder llamar a `preventDefault` —el salto al mural reemplaza al scroll
+    // normal— y un `wheel` asi en la ventana le quita al navegador el
+    // desplazamiento de hilo aparte en toda la pagina: cada muesca espera al
+    // hilo principal, que mas abajo esta pintando el mural. Era eso lo que
+    // se sentia como un tiron al bajar por la seccion del mural. Puesto solo
+    // con el Hero llenando la pantalla —donde el gesto si significa otra
+    // cosa— el resto de la pagina se desplaza sin pasar por aqui.
+    const ruedaHero = (e: WheelEvent): void => {
       if (e.deltaY > 0) goToMural(e);
-    }, { passive: false });
+    };
+    let ruedaPuesta = false;
+    const sincronizarRueda = (): void => {
+      const arriba = atHero();
+      if (arriba === ruedaPuesta) return;
+      ruedaPuesta = arriba;
+      if (arriba) window.addEventListener('wheel', ruedaHero, { passive: false });
+      else window.removeEventListener('wheel', ruedaHero);
+    };
+    window.addEventListener('scroll', sincronizarRueda, { passive: true });
+    sincronizarRueda();
 
     // Dedo: cuenta como gesto en cuanto sube lo suficiente.
     let touchY: number | null = null;
