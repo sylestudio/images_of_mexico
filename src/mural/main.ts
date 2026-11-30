@@ -49,6 +49,7 @@ import { personSearch, type PersonSearch } from '@ui/personPanel';
 import { registroForm, type RegistroAddResult, type RegistroForm } from '@ui/registroForm';
 import { Tooltip } from '@ui/tooltip';
 import { createHeroReveal, type HeroReveal } from './heroReveal';
+import { crearCodices, montarCodices } from './codices';
 import { crearTrazado } from './trazado';
 import { initRevelados, pintarFondoDatos } from './pagina';
 import { initCitas } from './citas';
@@ -125,7 +126,7 @@ function angosto(): boolean {
 
 // ---------------------------------------------------------------- layout
 
-const view = el('canvas', { class: 'max-w-full max-h-full' });
+const view = el('canvas', { class: 'relative z-1 max-w-full max-h-full' });
 
 // El aviso flotante se apoya sobre la fila de iconos, nunca debajo.
 const flash = el('div', {
@@ -138,7 +139,7 @@ const mural = el('section', {
   class: 'lienzo absolute inset-0 flex items-center justify-center overflow-hidden '
     + 'p-6 pb-[calc(24px+var(--bar))] '
     + 'bg-[radial-gradient(circle_at_50%_35%,#fcf9f2_0%,#f1ece0_100%)]',
-}, [view, flash]);
+}, [crearCodices(), view, flash]);
 
 const panels = el('div', { class: 'flex flex-auto min-h-0' });
 const searchPanel = el('div', { class: 'panel hidden' });
@@ -1673,6 +1674,10 @@ function abrirPorHash(instante: boolean): void {
 
 function initLanding(): void {
   initRevelados();
+
+  // Los frisos de codice de las secciones que los pidieron en su markup
+  // (`data-codices`); el del mural lo cuelga el propio kiosco, arriba.
+  montarCodices();
 
   // Los botones «Copiar cita» de las referencias.
   initCitas();

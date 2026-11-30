@@ -63,8 +63,14 @@ const DIETA_FOTOS = [
     <!-- La entrada de la pagina: el titulo con el que se llega desde `/` y el
          indice de las tres secciones. No es un Hero a pantalla completa —eso
          es de la portada— sino un encabezado corto: lo que sigue es lectura. -->
-    <section id="historia" class="scroll-mt-[60px] px-5 pt-16 pb-14 telefono:px-3.5 telefono:pt-10 telefono:pb-10">
-      <div class="mx-auto max-w-[760px]">
+    <section id="historia" class="relative isolate overflow-hidden scroll-mt-[60px] px-5 pt-16 pb-14 telefono:px-3.5 telefono:pt-10 telefono:pb-10">
+      <!-- Los mismos frisos del mural, detras del encabezado: los cuelga
+           `montarCodices()` (`src/mural/codices.ts`) desde `historia.ts`.
+           Cinco filas y no las ocho de la portada porque este encabezado es
+           corto: con mas, cada carril recortaria su friso. -->
+      <div data-codices="5" class="absolute inset-0" aria-hidden="true"></div>
+
+      <div class="relative z-1 mx-auto max-w-[760px]">
         <a
           href={`${BASE}#mural`}
           class="font-mono text-xs tracking-[0.16em] uppercase text-[#9e2b2b]/80 no-underline transition-opacity hover:opacity-70"
@@ -239,8 +245,34 @@ const DIETA_FOTOS = [
     </section>
 
     <!-- ===================================== 03 · El mito de Quetzalcóatl -->
-    <section id="mito" class="scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
-      <div class="mx-auto max-w-[760px]">
+    <section id="mito" class="relative isolate scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
+      <!-- Fondo: la misma red del mural que lleva «Visualización de datos»,
+           con sus nodos derivando. Es la seccion que explica por que esa
+           figura esta al centro, asi que debajo de lo que se lee esta la red
+           de la que sale.
+
+           Al centro, la figura del mural trazandose sola: no la lamina del
+           SVG sino un lapiz que recorre sus lineas con el trazo fino y las
+           deja apagarse detras (`trazarFiguraFondo()` en
+           `src/mural/figuraTrazada.ts`). Los racimos de la red caen a los
+           costados, asi que las dos cosas no se pisan.
+
+           El andamio es el de aquella —recorte al ras, riel con holgura de
+           una pantalla por lado y escena pegada bajo la barra— y el lienzo
+           de la red entra en la misma lista de capas (`CAPAS_FONDO` en
+           `src/mural/pagina.ts`): una sola red para las tres secciones. Los
+           dos lienzos van superpuestos (`absolute inset-0`) dentro de la
+           escena pegada, no uno debajo del otro. -->
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-clip select-none">
+        <div class="absolute inset-x-0 top-[-100dvh] bottom-[-100dvh]">
+          <div class="sticky top-[60px] h-[calc(100dvh-60px)] w-full">
+            <canvas id="mito-figura" class="absolute inset-0 h-full w-full opacity-45"></canvas>
+            <canvas id="mito-red" class="absolute inset-0 h-full w-full opacity-50"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-1 mx-auto max-w-[760px]">
         <!-- El revelado va en la envoltura y no en el <h2>: el titulo tiene
              su propia animacion de opacidad (la brasa) y una animacion le
              gana a la transicion del revelado. -->

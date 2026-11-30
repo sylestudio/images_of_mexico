@@ -414,8 +414,13 @@ const REFERENCIAS_JSONLD = {
          El orden y los titulos son los de `PARTES` en
          `src/pages/historia.astro`: al anadir una seccion alla hay que
          anadir su fila aqui. -->
-    <section id="historia" class="relative scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
-      <div class="mx-auto max-w-[760px]">
+    <section id="historia" class="relative isolate overflow-hidden scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
+      <!-- Los mismos frisos del mural, detras del texto: lo cuelga
+           `montarCodices()` (`src/mural/codices.ts`) y el numero es cuantas
+           filas quiere la seccion, que es mas alta que una pantalla. -->
+      <div data-codices="12" class="absolute inset-0" aria-hidden="true"></div>
+
+      <div class="relative z-1 mx-auto max-w-[760px]">
         <!-- El revelado va en la envoltura y no en el <h2>: el titulo tiene
              su propia animacion de opacidad (la brasa) y una animacion le
              gana a la transicion del revelado. -->
@@ -486,6 +491,15 @@ const REFERENCIAS_JSONLD = {
          arriba, y cierra con el parrafo del lienzo abierto. -->
     <section id="concepto" class="scroll-mt-[60px] border-t border-line/80 bg-paper/60 py-20 px-5 telefono:py-12 telefono:px-3.5">
       <div class="mx-auto max-w-[1120px]">
+        <!-- El revelado va en la envoltura y no en el <h2>: el titulo tiene
+             su propia animacion de opacidad (la brasa) y una animacion le
+             gana a la transicion del revelado. -->
+        <div data-titulo class="titulo-revelar mb-12 telefono:mb-10">
+          <h2 class="seccion-titulo text-[42px] font-mid leading-[1.08] tracking-[-0.025em] md:text-[56px] telefono:text-[30px]">
+            Concepto
+          </h2>
+        </div>
+
         <div class="flex flex-col gap-16 telefono:gap-12">
           {CONCEPTO_GRUPOS.map((grupo, i) => (
             <div>
@@ -544,8 +558,12 @@ const REFERENCIAS_JSONLD = {
          despliega lo que se pide y por que. El plegado es nativo del
          navegador, asi que no necesita nada del script del mural; `faq-item`
          (en `mural.css`) le pone el recuadro y el +/- del marcador. -->
-    <section id="como-funciona" class="scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
-      <div class="mx-auto max-w-[760px]">
+    <section id="como-funciona" class="relative isolate overflow-hidden scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
+      <!-- Los mismos frisos del mural, detras de las tarjetas: las deja ver
+           por debajo porque el recuadro del `faq-item` es translucido. -->
+      <div data-codices="14" class="absolute inset-0" aria-hidden="true"></div>
+
+      <div class="relative z-1 mx-auto max-w-[760px]">
         <!-- El revelado va en la envoltura y no en el <h2>: el titulo tiene
              su propia animacion de opacidad (la brasa) y una animacion le
              gana a la transicion del revelado. -->

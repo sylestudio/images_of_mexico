@@ -18,10 +18,23 @@
  * muestras tienen que salir del mismo carmin, que es el del mural.
  */
 import { CARMIN, ColorRamp } from '@core/render/palette';
+import { montarCodices } from './codices';
+import { trazarFiguraFondo } from './figuraTrazada';
 import { initRevelados, pintarFondoDatos, pintarMuestrasEscala } from './pagina';
 
 const ramp = new ColorRamp(CARMIN);
 
 initRevelados();
+
+// Los frisos de codice de las secciones que los pidieron en su markup
+// (`data-codices`). El fondo del mito no pasa por aqui: es el dibujo del
+// mural puesto con CSS, sin script (ver `.mito-dibujo` en `mural.css`).
+montarCodices();
 pintarFondoDatos(ramp);
 pintarMuestrasEscala(ramp);
+
+// El fondo del mito lleva ademas la figura del mural al centro, trazandose
+// sola: la red queda en los costados y la figura en medio.
+const mito = document.getElementById('mito');
+const figura = document.getElementById('mito-figura') as HTMLCanvasElement | null;
+if (mito && figura) trazarFiguraFondo(figura, mito);

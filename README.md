@@ -1420,6 +1420,9 @@ src/
                      trazado.ts: el lápiz que va dibujando el cartel
                      pintado.ts: el mural se pinta pincelada a pincelada
                      brotes.ts: lo que se mueve · heroReveal.ts: el trazado del Hero
+                     codices.ts: los frisos de códice del fondo (data-codices)
+                     figuraTrazada.ts: la figura del mural trazándose sola,
+                       de fondo en «El mito de Quetzalcóatl»
                      citas.ts: el botón «Copiar cita» de las referencias
   styles/app.css     hoja raíz de Tailwind: tokens y clases de componente
 
@@ -1429,6 +1432,10 @@ public/Mural/        LA PLANTILLA
                      Final.zones.json     ← close 24, 1 zona, 261 semillas
                      Final.trazos.json    ← las líneas que entinta la gente
                      Final.espina.json    ← el recorrido de la espiral
+
+public/backgroound/  LOS FRISOS DE CÓDICE DEL FONDO
+                     codices.svg (camina a la derecha) · codices_2.svg (a la
+                     izquierda); los cuelga src/mural/codices.ts
 
 public/dieta/        EL FONDO DE «LA DIETA DE LA MILPA»
                      maiz.jpg · frijol.jpg · calabza.jpg (se relevan solas)

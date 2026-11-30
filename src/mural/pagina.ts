@@ -81,16 +81,18 @@ const LADO_PLANTILLA = 2000;
  * El fondo animado de las secciones de la visualizacion: fragmentos de red
  * decorativos, con el pincel del mural.
  *
- * Las dos secciones que lo llevan ya no viven en la misma pagina —«Visualización
- * de datos» se fue a `/historia` y «La escala de la alimentación» se quedo en
- * `/`—, asi que cada ruta aporta el lienzo que tiene y el otro simplemente no
- * esta. La lista sigue siendo una sola porque una sola red cubre las dos: si
- * algun dia vuelven a quedar seguidas, la animacion cruza de la crema al
- * carmin sin costura, que es para lo que `./fondoRed` acepta varias capas.
+ * Las secciones que lo llevan no viven en la misma pagina —«Visualización de
+ * datos» y «El mito de Quetzalcóatl» estan en `/historia`, «La escala de la
+ * alimentación» se quedo en `/`—, asi que cada ruta aporta los lienzos que
+ * tiene y los demas simplemente no estan. La lista sigue siendo una sola
+ * porque una sola red cubre todas: donde dos quedan seguidas la animacion
+ * cruza de una a otra sin costura —de la crema al carmin, en el caso de la
+ * escala—, que es para lo que `./fondoRed` acepta varias capas.
  */
 let fondoDatos = false;
 const CAPAS_FONDO = [
   { seccion: 'datos', lienzo: 'datos-red' },
+  { seccion: 'mito', lienzo: 'mito-red' },
   { seccion: 'escala', lienzo: 'escala-red' },
 ];
 
