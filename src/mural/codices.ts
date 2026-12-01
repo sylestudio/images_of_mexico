@@ -51,6 +51,49 @@ const FRISOS: Friso[] = [
  */
 const FILAS = 8;
 
+/**
+ * La clase que marca una reja que ahora mismo no se ve. De lo que significa
+ * —no pintarla y parar el paseo— se encarga `mural.css`.
+ */
+const FUERA = 'codices--fuera';
+
+/**
+ * El vigia que enciende y apaga las rejas segun esten a la vista.
+ *
+ * Importa mas de lo que parece. Cada cinta es una capa compuesta aparte, y
+ * entre la portada y el mural hay tres rejas que suman treinta y cuatro:
+ * veinte megapixeles de capa para una pantalla de uno, y ni una sola cinta a
+ * la vista mientras se esta arriba del todo. Eso se pagaba entero y todo el
+ * rato —memoria de video, y el compositor animando treinta y cuatro cintas
+ * que nadie estaba mirando— desde que las secciones de lectura pidieron las
+ * suyas (doce y catorce filas).
+ *
+ * Con esto cada reja solo cuesta mientras su seccion esta en pantalla. El
+ * margen las enciende un poco antes de que asomen, asi que no se ve llegar
+ * ninguna.
+ *
+ * Se apaga con `visibility` y no con `display`: asi el paseo conserva su
+ * sitio en vez de volver al principio cada vez que la seccion entra, que es
+ * lo unico que se notaria de todo esto.
+ */
+let vigia: IntersectionObserver | null = null;
+
+function vigilar(fondo: HTMLElement): void {
+  if (typeof IntersectionObserver === 'undefined') return;
+  vigia ??= new IntersectionObserver((entradas) => {
+    for (const e of entradas) e.target.classList.toggle(FUERA, !e.isIntersecting);
+  }, {
+    // Media pantalla de ventaja por arriba y por abajo, y no un numero de
+    // pixeles: el aviso llega en un cuadro o dos, y lo que hay que cubrir es
+    // lo que el dedo recorre en ese rato, que en un telefono pequeno es
+    // menos. Asi ni el gesto mas rapido llega a ver encenderse una reja.
+    rootMargin: '50%',
+  });
+  // La reja nace encendida y el vigia la apaga en cuanto mire: al reves
+  // habria un cuadro sin frisos en la seccion que ya esta en pantalla.
+  vigia.observe(fondo);
+}
+
 /** El fondo entero, listo para colgarlo detras de lo que sea. */
 export function crearCodices(filas: number = FILAS): HTMLElement {
   const fondo = el('div', { class: 'codices' });
@@ -68,6 +111,7 @@ export function crearCodices(filas: number = FILAS): HTMLElement {
     fondo.append(el('div', { class: 'codices-carril' }, [cinta]));
   }
 
+  vigilar(fondo);
   return fondo;
 }
 

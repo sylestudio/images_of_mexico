@@ -1732,7 +1732,12 @@
     background-size: var(--codices-baldosa) auto;
     background-position: 0 50%;
     opacity: 0.1;
-    will-change: transform;
+    /* Sin `will-change`. Un `transform` que esta animando ya se compone en la
+       GPU por su cuenta; lo unico que anadia era reservarle la capa a cada
+       una de las treinta y cuatro cintas de la portada tambien cuando no
+       estan animando y cuando no se ven, que es justo lo que se queria
+       dejar de pagar (ver `.codices--fuera`). Es el mismo motivo por el que
+       `.ref-tarjeta` lo suelta al terminar de entrar, mas arriba. */
     animation: codicesPaseo var(--codices-ritmo, 120s) linear infinite;
     /* Cada fila entra en el paseo por un punto distinto: sin esto las del
        mismo dibujo marcharian en bloque y se leerian las columnas. */
@@ -1765,6 +1770,19 @@
 
   /* Hacia la derecha es el mismo paseo leido de atras. */
   .codices-cinta--derecha { animation-direction: reverse; }
+
+  /* La reja de una seccion que no esta en pantalla. La pone y la quita el
+     vigia de `codices.ts`, que la enciende un poco antes de que asome.
+
+     Son las dos cosas que cuesta una cinta, y ninguna sirve de nada fuera de
+     la pantalla: componer su capa —con su mascara, que es lo caro— y
+     caminar. Entre la portada y el mural hay treinta y cuatro cintas y
+     arriba del todo no se ve ninguna.
+
+     `visibility` y no `display`: asi el paseo se queda donde estaba en vez
+     de volver al principio cada vez que la seccion entra. */
+  .codices--fuera { visibility: hidden; }
+  .codices--fuera .codices-cinta { animation-play-state: paused; }
 
   /* En apaisado de telefono el lienzo tiene dos dedos de alto y la reja
      entera quedaria encima de la figura: se queda con una fila de cada dos. */

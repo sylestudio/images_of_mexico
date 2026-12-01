@@ -1,7 +1,7 @@
 /**
- * Aligera los SVG del mural sin tocar el dibujo.
+ * Aligera los SVG de la pieza sin tocar el dibujo.
  *
- *     node tools/aligerar.mjs                       # los dos del mural
+ *     node tools/aligerar.mjs                       # los dos del mural y los dos frisos
  *     node tools/aligerar.mjs public/Mural/Otro.svg # o los que se le pasen
  *
  * El export de Concepts viene con dieciseis decimales por coordenada: el
@@ -30,11 +30,32 @@
 import { optimize } from 'svgo';
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 
-/** Los SVG del mural. Quien los nombra para la app es `src/io/plantilla.ts`. */
-const POR_DEFECTO = ['public/Mural/Final.svg', 'public/Mural/Final.tlacuilo.svg'];
-
 /** Decimales que se guardan de cada coordenada. */
 const DECIMALES = 2;
+
+/**
+ * Los frisos de codice del fondo (`src/mural/codices.ts`) admiten un decimal
+ * menos, y conviene que lo admitan: de ellos no hay una copia en pantalla
+ * sino decenas.
+ *
+ * El margen sale igual que arriba. Su viewBox tambien esta en puntos y la
+ * baldosa mas grande que pinta el CSS son 232 px de alto para 357 puntos de
+ * dibujo: 0,65 px por punto, casi lo mismo que el mural. Un decimo de punto
+ * es siete centesimas de pixel, y encima el friso va al 13 % de opacidad
+ * detras de lo que se lee. Con dos decimales pesarian 685 KB en vez de 388.
+ */
+const DECIMALES_FRISO = 1;
+
+/** Los SVG del mural. Quien los nombra para la app es `src/io/plantilla.ts`. */
+const POR_DEFECTO = [
+  'public/Mural/Final.svg',
+  'public/Mural/Final.tlacuilo.svg',
+  'public/backgroound/codices.svg',
+  'public/backgroound/codices_2.svg',
+];
+
+/** Lo que se le recorta a cada archivo. */
+const precision = (ruta) => (ruta.includes('/backgroound/') ? DECIMALES_FRISO : DECIMALES);
 
 const archivos = process.argv.slice(2);
 const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
@@ -43,7 +64,7 @@ for (const ruta of archivos.length ? archivos : POR_DEFECTO) {
   const antes = statSync(ruta).size;
   const { data } = optimize(readFileSync(ruta, 'utf8'), {
     multipass: true,
-    floatPrecision: DECIMALES,
+    floatPrecision: precision(ruta),
     plugins: [{ name: 'preset-default', params: { overrides: { cleanupIds: false } } }],
   });
   writeFileSync(ruta, data);
