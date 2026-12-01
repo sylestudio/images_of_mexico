@@ -1023,15 +1023,6 @@ const PULSE_MS = 1500;
  * libre.
  */
 const FPS = tactil ? 30 : 60;
-/**
- * Los fotogramas del mural mientras la pagina se desplaza, en el escritorio.
- *
- * El dibujo no se para —se lo esta mirando llegar— pero tampoco hace falta
- * que pida los 60: un fotograma del mural son miles de trazadas, y a 60 el
- * hilo principal no deja hueco para el desplazamiento de la propia pagina.
- * A 24 el lapiz sigue avanzando a la vista y el scroll vuelve a ir suelto.
- */
-const FPS_SCROLL = 24;
 let animRaf = 0;
 let ultimoFrame = 0;
 let muralVisible = true;
@@ -1055,7 +1046,7 @@ function quiereAnimar(): boolean {
   if (document.hidden || !drawing) return false;
   if (!muralVisible) return false;
   // En el telefono el bucle se apaga del todo mientras el gesto dura; en el
-  // escritorio solo baja de fotogramas (ver `pausarEnScroll`).
+  // escritorio sigue a sus 60 (ver `pausarEnScroll`).
   if (desplazando && tactil) return false;
   // El lapiz no para mientras el cartel este a la vista: es lo unico que
   // dibuja el codice, asi que si se detuviera no quedaria dibujo. Lo demas
@@ -1077,7 +1068,7 @@ function animar(): void {
     animRaf = 0;
     if (!quiereAnimar()) return;
     const dt = Math.min(0.1, (ahora - ultimoFrame) / 1000);
-    if (dt >= 1 / (desplazando ? FPS_SCROLL : FPS)) {
+    if (dt >= 1 / FPS) {
       ultimoFrame = ahora;
       trazado.avanzar(dt);
       if (red) redViva = evadir(red, cursor, RENDER.red, dt);
@@ -1107,13 +1098,15 @@ document.addEventListener('visibilitychange', () => {
  * gesto termina, con una espera corta: lo justo para que el scroll suelte el
  * hilo.
  *
- * En el escritorio no se para: solo baja a `FPS_SCROLL`. La red respira todo
- * el tiempo que esta a la vista y detenerla justo mientras la pagina la trae
- * a cuadro era cortar el movimiento en el unico momento en que se la estaba
- * mirando llegar. Pero dejarla a 60 tampoco salia gratis —un fotograma del
- * mural es lo mas caro de la pagina— y era parte de lo que hacia que bajar
- * por esta seccion se sintiera pesado. A menos fotogramas el dibujo se sigue
- * viendo avanzar y el hilo le devuelve el gesto al navegador.
+ * En el escritorio no se toca: el mural sigue a sus 60 mientras la pagina se
+ * mueve. Se probo bajarlo durante el gesto y no vale la pena —el dibujo se
+ * ve peor justo cuando se lo esta mirando llegar, que es lo unico que esa
+ * pantalla tiene que hacer bien—, y lo que hacia pesado al scroll no eran
+ * los fotogramas sino los escuchas que se quedaban con el gesto (ver
+ * `gestosLupa` y la rueda del Hero).
+ *
+ * El indicador si se lleva en los dos: `seguirTamano` lo mira para no
+ * re-rasterizar el cartel en mitad del gesto.
  */
 function pausarEnScroll(): void {
   let timer = 0;
