@@ -337,7 +337,14 @@
   .dieta-escena {
     position: sticky;
     top: 0;
-    height: 100dvh;
+    /* `lvh` y no `dvh`: una escena de fondo solo tiene que tapar, y `dvh`
+       cambia de valor cada vez que la barra del navegador se esconde al
+       scrollear —o sea, en mitad del gesto— y con ella se redimensionaban
+       las tres fotos. Con el viewport grande la escena cubre en los dos
+       estados y no se mueve nunca. La regla en todo el sitio: lo que ocupa
+       sitio en el flujo va en `svh` para no empujar de mas, y lo que solo
+       hace de fondo va en `lvh` para no dejar franja. */
+    height: 100lvh;
     /* El contenedor va con `overflow: clip` y no `hidden`: `hidden` haria
        de el un contenedor de scroll y el `sticky` dejaria de pegar. */
     overflow: clip;
@@ -1687,8 +1694,13 @@
     /* El alto de una fila. Va contra el alto de la pantalla y no contra el
        ancho: lo que decide cuantos frisos caben es el alto. Con topes, para
        que en un telefono no quede una tira donde no se distingue una figura
-       y en un monitor grande no se vuelvan carteles. */
-    --codices-alto: clamp(46px, 8.5dvh, 116px);
+       y en un monitor grande no se vuelvan carteles.
+
+       En `svh`, como el kiosco: con `dvh` las ocho cintas cambiaban de alto
+       —y con el, de tamano de mascara— cada vez que la barra del navegador
+       aparecia al scrollear, que es repintar el fondo entero del mural en
+       medio del gesto. */
+    --codices-alto: clamp(46px, 8.5svh, 116px);
   }
 
   /* La franja de una fila: reparte alto a partes iguales y recorta lo suyo. */
@@ -1707,7 +1719,14 @@
        dibujo (la pone `codices.ts`), asi que no se deforma en ninguna
        pantalla. */
     --codices-baldosa: calc(var(--codices-alto) * var(--codices-proporcion, 8.36));
-    width: calc(100% + var(--codices-baldosa) * 8);
+    /* El sobrante por la derecha es una baldosa y pico, no ocho: el paseo
+       recorre exactamente una (ver `@keyframes codicesPaseo`) y el dibujo se
+       repite solo, asi que todo lo que se pedia de mas eran pixeles que
+       nadie llegaba a ver. Importa porque cada cinta es una capa compuesta
+       aparte —anima un `transform` y lleva mascara—: con el `* 8` las ocho
+       filas del mural sumaban tres megapixeles de capa para una pantalla de
+       uno, y eso se paga en cada fotograma del scroll. */
+    width: calc(100% + var(--codices-baldosa) * 1.25);
     background-image: var(--codices-friso);
     background-repeat: repeat-x;
     background-size: var(--codices-baldosa) auto;
@@ -1750,7 +1769,7 @@
   /* En apaisado de telefono el lienzo tiene dos dedos de alto y la reja
      entera quedaria encima de la figura: se queda con una fila de cada dos. */
   @media (max-height: 460px) {
-    .codices { --codices-alto: clamp(38px, 13dvh, 70px); }
+    .codices { --codices-alto: clamp(38px, 13svh, 70px); }
     .codices-carril:nth-child(even) { display: none; }
   }
 

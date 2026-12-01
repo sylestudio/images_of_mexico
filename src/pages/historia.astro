@@ -137,10 +137,15 @@ const DIETA_FOTOS = [
               —y eso es lo que se veia correrse. Lo que el riel asoma fuera
               de la seccion lo recorta la capa 1, de modo que la holgura no
               se ve;
-           3. la escena, que es la que se pega bajo la barra. -->
+           3. la escena, que es la que se pega bajo la barra.
+
+           En `lvh` por lo mismo que la de «La escala de la alimentación»
+           (ver el comentario largo en `index.astro`): con `dvh` la escena
+           cambiaba de alto al esconderse la barra del navegador, que es en
+           mitad del scroll. -->
       <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-clip select-none">
-        <div class="absolute inset-x-0 top-[-100dvh] bottom-[-100dvh]">
-          <div class="sticky top-[60px] h-[calc(100dvh-60px)] w-full">
+        <div class="absolute inset-x-0 top-[-100lvh] bottom-[-100lvh]">
+          <div class="sticky top-[60px] h-[calc(100lvh-60px)] w-full">
             <canvas id="datos-red" class="h-full w-full opacity-60"></canvas>
           </div>
         </div>
@@ -264,8 +269,8 @@ const DIETA_FOTOS = [
            dos lienzos van superpuestos (`absolute inset-0`) dentro de la
            escena pegada, no uno debajo del otro. -->
       <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-clip select-none">
-        <div class="absolute inset-x-0 top-[-100dvh] bottom-[-100dvh]">
-          <div class="sticky top-[60px] h-[calc(100dvh-60px)] w-full">
+        <div class="absolute inset-x-0 top-[-100lvh] bottom-[-100lvh]">
+          <div class="sticky top-[60px] h-[calc(100lvh-60px)] w-full">
             <canvas id="mito-figura" class="absolute inset-0 h-full w-full opacity-45"></canvas>
             <canvas id="mito-red" class="absolute inset-0 h-full w-full opacity-50"></canvas>
           </div>
@@ -336,7 +341,7 @@ const DIETA_FOTOS = [
          relevan detras del texto, desenfocadas y bajo un velo crema para que
          los parrafos se sigan leyendo. El rotulo al pie, a la derecha, dice
          cual de las tres esta a la vista. -->
-    <section id="milpa" class="relative isolate min-h-[100dvh] scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
+    <section id="milpa" class="relative isolate min-h-[100svh] scroll-mt-[60px] border-t border-line/80 py-20 px-5 telefono:py-12 telefono:px-3.5">
       <!-- El fondo cubre la seccion entera; la escena de adentro se pega al
            viewport para acompanar el scroll de todos los parrafos. -->
       <div class="dieta-fondo pointer-events-none absolute inset-0 -z-10 overflow-clip select-none">

@@ -164,6 +164,45 @@ const page = el('div', { class: 'kiosk' }, [
 const mount = document.getElementById('mural-mount') ?? document.body;
 mount.append(page);
 
+/**
+ * El area segura de abajo, medida una vez y congelada en lo mas alto que se
+ * la haya visto.
+ *
+ * `env(safe-area-inset-bottom)` suena a constante del aparato y no lo es. En
+ * iOS vale cero mientras la barra del navegador esta desplegada y salta al
+ * alto del indicador de inicio en cuanto la barra se esconde, que es
+ * exactamente lo que pasa al scrollear. De ese numero cuelga `--bar`, y de
+ * `--bar` el relleno de abajo del lienzo: cada vez que cambiaba, el cartel
+ * —que va centrado en la caja— se corria unos pixeles y, de paso, la caja
+ * cambiaba de medida y el mural se volvia a rasterizar entero (ver
+ * `seguirTamano`). Era el mural reacomodandose solo, subiendo y bajando,
+ * mientras uno pasaba por delante.
+ *
+ * Congelado en su mayor valor la caja ya no se mueve durante el gesto, y la
+ * fila de iconos queda siempre por encima del indicador: de los dos estados
+ * se reserva el que pide mas sitio. Solo crece, nunca encoge, y en un
+ * escritorio o un Android sin muesca no llega a escribirse nunca —el valor
+ * es cero y se queda el del CSS.
+ */
+function fijarAreaSegura(): void {
+  const sonda = el('div', { class: 'pointer-events-none absolute bottom-0 left-0 w-0' });
+  sonda.style.height = 'env(safe-area-inset-bottom, 0px)';
+  page.append(sonda);
+  let mayor = 0;
+  const medir = (): void => {
+    const alto = sonda.offsetHeight;
+    if (alto <= mayor) return;
+    mayor = alto;
+    page.style.setProperty('--safe', `${mayor}px`);
+  };
+  medir();
+  // Al esconderse la barra del telefono llega un `resize`: es ahi donde el
+  // numero aparece por primera vez y donde queda tomado para siempre.
+  window.addEventListener('resize', medir);
+  window.addEventListener('orientationchange', medir);
+}
+fijarAreaSegura();
+
 const heroCanvas = document.getElementById('hero-canvas') as HTMLCanvasElement | null;
 let heroReveal: HeroReveal | null = null;   // trazado animado del Hero
 /**
@@ -1970,10 +2009,23 @@ function initLanding(): void {
     // `.hero-exit-target` en `mural.css`).
     const sinDesenfoque = angosto() || tactil;
     let ticking = false;
+    // El alto del Hero queda medido, igual que para la barra. Leer
+    // `offsetHeight` aqui era pedirle al navegador la posicion de todo en cada
+    // fotograma de cada scroll de la pagina —no solo del Hero: este escucha
+    // sigue puesto hasta el pie— y justo donde mas cuesta, con el mural
+    // pintando al lado. Solo cambia cuando cambia la ventana.
+    let altoHero = Math.max(1, hero.offsetHeight);
+    /** El ultimo avance aplicado: pasado el Hero ya no hay nada que escribir. */
+    let ultimoT = -1;
     const updateHeroExit = () => {
       ticking = false;
-      const h = Math.max(1, hero.offsetHeight);
-      const t = Math.min(1, Math.max(0, window.scrollY / (h * 0.85)));
+      const t = Math.min(1, Math.max(0, window.scrollY / (altoHero * 0.85)));
+      // Mas abajo del Hero `t` se queda clavado en 1 y las tres capas ya
+      // estan donde tienen que estar: repetir las mismas declaraciones en
+      // cada fotograma del scroll es trabajo que no cambia nada de la
+      // pantalla. Se compara redondeado porque es lo que se ve.
+      if (Math.abs(t - ultimoT) < 0.002) return;
+      ultimoT = t;
       if (heroContent) {
         heroContent.style.opacity = String(Math.max(0, 1 - t * 1.15));
         heroContent.style.transform = `translate3d(0, ${-t * 44}px, 0) scale(${1 - t * 0.06})`;
@@ -1998,6 +2050,11 @@ function initLanding(): void {
         requestAnimationFrame(updateHeroExit);
       }
     }, { passive: true });
+    window.addEventListener('resize', () => {
+      altoHero = Math.max(1, hero.offsetHeight);
+      ultimoT = -1;
+      updateHeroExit();
+    });
     updateHeroExit();
   }
 }
@@ -2152,6 +2209,14 @@ function seguirTamano(): void {
   const alCambiar = () => {
     clearTimeout(timer);
     timer = window.setTimeout(() => {
+      // Con la pagina en movimiento, se espera. Volver a rasterizar el cartel
+      // es lo mas caro que hace el mural, y hacerlo en mitad del scroll es
+      // las dos cosas que se notan: el hilo ocupado justo cuando el gesto lo
+      // necesita, y el dibujo cambiando de medida delante de uno. Lo que
+      // dispara esto en un telefono casi siempre es el propio scroll —la
+      // barra del navegador yendo y viniendo—, asi que el gesto termina y
+      // recien entonces se mide lo que quedo.
+      if (desplazando) { alCambiar(); return; }
       const antes = escala;
       const ancho = view.width;
       const alto = view.height;
