@@ -52,6 +52,30 @@ const FRISOS: Friso[] = [
 const FILAS = 8;
 
 /**
+ * Lo que se queda de la reja en una pantalla tactil.
+ *
+ * Cada cinta es una capa compuesta aparte y lleva mascara, que es lo caro de
+ * componerla: son las dos cosas que se pagan en cada fotograma del scroll.
+ * En un telefono las filas ademas caben mas apretadas —la pantalla es alta y
+ * angosta—, asi que quitar una de cada cuatro no deja hueco: el fondo se
+ * sigue leyendo como una reja de codice y hay nueve capas menos entre las
+ * tres rejas de la pagina.
+ *
+ * El reparto lo hace el CSS solo (`flex: 1 1 0` por carril), asi que no hay
+ * nada mas que tocar.
+ */
+const PARTE_TACTIL = 0.75;
+/** Por pocas que pida una seccion, menos de esto ya no es una reja. */
+const FILAS_MIN = 4;
+
+const tactil = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+
+/** Las filas que de verdad se cuelgan, segun la pantalla. */
+function filasReales(filas: number): number {
+  return tactil ? Math.max(FILAS_MIN, Math.round(filas * PARTE_TACTIL)) : filas;
+}
+
+/**
  * La clase que marca una reja que ahora mismo no se ve. De lo que significa
  * —no pintarla y parar el paseo— se encarga `mural.css`.
  */
@@ -99,7 +123,8 @@ export function crearCodices(filas: number = FILAS): HTMLElement {
   const fondo = el('div', { class: 'codices' });
   fondo.setAttribute('aria-hidden', 'true');
 
-  for (let i = 0; i < filas; i++) {
+  const cuantas = filasReales(filas);
+  for (let i = 0; i < cuantas; i++) {
     const f = FRISOS[i % FRISOS.length];
     const cinta = el('div', { class: `codices-cinta codices-cinta--${f.sentido}` });
     cinta.style.setProperty('--codices-friso', `url("${BASE}backgroound/${f.archivo}")`);

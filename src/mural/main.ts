@@ -1112,17 +1112,18 @@ function pausarEnScroll(): void {
   let timer = 0;
   window.addEventListener('scroll', () => {
     desplazando = true;
-    if (tactil) {
-      detenerAnimacion();
-      // El Hero tambien: su trazado es mas barato que el mural, pero el
-      // primer scroll de la pagina ocurre justo encima de el.
-      heroReveal?.pause();
-    }
+    // El Hero se para en los dos, telefono y escritorio. Su trazado es mas
+    // barato que el mural, pero cada fotograma suyo obliga al velo de cristal
+    // a desenfocar media pantalla otra vez, y eso cae justo encima del primer
+    // scroll de la pagina. Mientras el gesto dura, el lapiz no es lo que se
+    // esta mirando: el Hero se esta yendo de la pantalla.
+    heroReveal?.pause();
+    if (tactil) detenerAnimacion();
     clearTimeout(timer);
     timer = window.setTimeout(() => {
       desplazando = false;
       animar();
-      if (tactil && heroALaVista) heroReveal?.play();
+      if (heroALaVista) heroReveal?.play();
     }, 140);
   }, { passive: true });
 }

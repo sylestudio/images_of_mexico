@@ -22,8 +22,12 @@
     -webkit-backdrop-filter: blur(16px) saturate(1.2);
     border-bottom: 1px solid rgb(255 255 255 / 0.85);
     box-shadow: 0 4px 24px rgb(43 38 32 / 0.04);
-    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease,
-      backdrop-filter 0.3s ease;
+    /* El `backdrop-filter` no entra en la transicion: animar un desenfoque
+       es recalcularlo en cada fotograma de los 300 ms, de ancho de pantalla,
+       y justo en el cruce de la mitad del Hero —con el scroll en marcha. El
+       fondo y la linea se funden igual y el desenfoque entra de una vez, que
+       a esa opacidad no se distingue. */
+    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
   }
 
   /* Mientras el Hero esta a la vista la barra se funde con el: el Hero pasa
@@ -54,10 +58,39 @@
         rgb(253 250 244 / 0.46) 65%,
         rgb(250 246 238 / 0.58) 100%
       );
-    backdrop-filter: blur(7px) saturate(1.25);
-    -webkit-backdrop-filter: blur(7px) saturate(1.25);
+    /* Cinco y no siete. Un `backdrop-filter` cuesta por el radio y este es
+       el unico que cubre la pantalla entera, con el lienzo del Hero
+       repintandose debajo: cada pixel de radio se paga en cada fotograma del
+       trazado. A cinco el trazo se deshace igual —se midio contra el mismo
+       dibujo que los siete— y el velo sigue leyendose como cristal. */
+    backdrop-filter: blur(5px) saturate(1.25);
+    -webkit-backdrop-filter: blur(5px) saturate(1.25);
     border-bottom: 1px solid rgb(255 255 255 / 0.9);
     box-shadow: inset 0 -1px 0 0 rgb(255 255 255 / 0.8);
+  }
+
+  /* Las tres manchas de color del fondo del Hero: carmin arriba a la
+     izquierda, verde al medio a la derecha y oro abajo.
+
+     Eran tres cajas redondas con `blur(90px)` y ahora son tres degradados en
+     el fondo de la propia capa. Lo que se ve es lo mismo —un lavado de color
+     sin borde—, lo que cambia es lo que cuesta: un desenfoque de 90 px es
+     una capa aparte que el navegador rasteriza, y esta capa la mueve y la
+     escala `main.ts` en cada fotograma del scroll (ver `.hero-exit-target`),
+     asi que las tres se volvian a desenfocar con cada cambio de escala.
+     Un degradado se pinta de una vez y la GPU lo compone escalado sin
+     rehacerlo.
+
+     Los centros y los radios salen de donde estaban las cajas: centro de la
+     caja, y radio su mitad mas lo que el desenfoque abria. */
+  .hero-manchas {
+    background-image:
+      radial-gradient(circle 340px at 114px 114px,
+        rgb(178 58 72 / 0.12) 0%, rgb(178 58 72 / 0.07) 48%, rgb(178 58 72 / 0) 100%),
+      radial-gradient(circle 360px at calc(100% - 124px) calc(33.33% + 220px),
+        rgb(62 142 138 / 0.12) 0%, rgb(62 142 138 / 0.07) 48%, rgb(62 142 138 / 0) 100%),
+      radial-gradient(circle 315px at calc(25% + 190px) calc(100% - 94px),
+        rgb(217 164 65 / 0.15) 0%, rgb(217 164 65 / 0.09) 48%, rgb(217 164 65 / 0) 100%);
   }
 
   /* El lienzo del Hero es una lamina de papel opaca y rectangular. Con el
@@ -72,14 +105,23 @@
 
   /* Transicion suave de salida del Hero al hacer scroll. */
   .hero-exit-target {
-    will-change: transform, opacity, filter;
-    transition: transform 0.08s linear, opacity 0.08s linear, filter 0.08s linear;
+    will-change: transform, opacity;
+    /* El desenfoque no se interpola: `main.ts` le escribe un valor nuevo en
+       cada fotograma del scroll y la transicion solo anadia un segundo
+       desenfoque a medio camino entre el anterior y el que viene, o sea
+       rasterizar la capa dos veces por fotograma. Lo que si se interpola es
+       lo que la GPU compone sola, y ahi la transicion tapa el salto entre un
+       evento de rueda y el siguiente. */
+    transition: transform 0.08s linear, opacity 0.08s linear;
   }
 
   /* Titulo del Hero: carmin que respira, como una brasa que prende y se apaga.
      El ciclo es largo y el minimo no baja de lo legible. */
   .hero-title {
     color: #9e2b2b;
+    /* El halo, fijo: se pinta una vez con el titulo en vez de rehacerse en
+       cada fotograma de la brasa (ver `@keyframes heroBreath`). */
+    text-shadow: 0 0 28px rgb(158 43 43 / 0.16);
     animation: heroBreath 5.2s ease-in-out infinite;
   }
 
@@ -179,14 +221,6 @@
        la mira nadie. */
     .ref-tarjeta { will-change: auto; }
 
-    /* El desenfoque de salida del Hero lo escribia `main.ts` fotograma a
-       fotograma; alli se deja de escribir en este ancho (ver
-       `updateHeroExit`) y aqui sale de la transicion, para que no quede uno
-       a medio aplicar. */
-    .hero-exit-target {
-      will-change: transform, opacity;
-      transition: transform 0.08s linear, opacity 0.08s linear;
-    }
   }
 
   /* Acordeon de preguntas frecuentes en la pagina publica. */
@@ -357,9 +391,14 @@
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    filter: blur(12px) saturate(0.95);
-    /* El desenfoque desvanece los bordes: la escala de mas los saca de
-       cuadro para que no se vea el marco claro de la foto. */
+    /* Sin `filter`. El desenfoque y la desaturacion vienen horneados en el
+       archivo (`tools/fotos.py`), que es donde cuestan una vez en lugar de
+       en cada composicion de tres capas de pantalla completa relevandose en
+       un bucle de 21 s. De paso las fotos pasaron de 988 KB a 40 KB: con el
+       desenfoque puesto no les queda un detalle que un pixel de mas pueda
+       contar. */
+    /* La escala de mas saca los bordes de cuadro para que no se vea el marco
+       claro de la foto. */
     transform: scale(1.1);
     animation: dietaRelevo 21s ease-in-out infinite;
   }
@@ -404,6 +443,7 @@
     --titulo-brillo: rgb(158 43 43 / 0.34);
     color: var(--titulo-tinta);
     text-wrap: balance;
+    text-shadow: 0 0 34px var(--titulo-brillo, rgb(158 43 43 / 0.34));
     animation: dietaBrasa 5.2s ease-in-out infinite;
   }
 
@@ -431,6 +471,7 @@
   .dieta-cartel {
     color: #9e2b2b;
     text-wrap: balance;
+    text-shadow: 0 0 34px rgb(158 43 43 / 0.24);
     animation: dietaBrasa 5.2s ease-in-out infinite;
     animation-delay: -2.6s;
   }
@@ -1837,29 +1878,23 @@
 }
 
 /* Los keyframes no entran en ninguna capa: no participan de la cascada. */
+/* Solo la opacidad. El resplandor iba en el `text-shadow` y eso no lo compone
+   la GPU: el navegador tenia que volver a pintar el titulo entero —glifos y
+   halo desenfocado— en cada fotograma, para siempre, en los siete titulos de
+   la pagina y mientras al lado corre el motor de acuarela. El halo se queda,
+   fijo y algo mas tenue (ver `.hero-title`): lo que late es la brasa, y la
+   brasa es la opacidad. */
 @keyframes heroBreath {
-  0%, 100% {
-    opacity: 0.62;
-    text-shadow: none;
-  }
-  50% {
-    opacity: 1;
-    text-shadow: 0 0 28px rgb(158 43 43 / 0.22);
-  }
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
 }
 
 /* La misma brasa del Hero para los titulos de la dieta, con el ciclo igual
    pero el minimo mas alto y el resplandor mas abierto: van en cuerpo grande
    y sobre las fotos, donde el apagado del Hero los dejaba en gris. */
 @keyframes dietaBrasa {
-  0%, 100% {
-    opacity: 0.88;
-    text-shadow: none;
-  }
-  50% {
-    opacity: 1;
-    text-shadow: 0 0 34px var(--titulo-brillo, rgb(158 43 43 / 0.34));
-  }
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
 }
 
 @keyframes heroHint {

@@ -64,11 +64,32 @@ export function oklabToRgb(c: Oklab): Rgb {
  */
 export const CARMIN: string[] = ['#EFC3C7', '#DB8290', '#B82B41', '#8A1527'];
 
+/**
+ * Saturacion de un color, con la misma matriz que `filter: saturate()` del
+ * navegador: los coeficientes son los de la luminancia sRGB.
+ *
+ * Esta aqui —y no como un filtro de CSS sobre el lienzo— para lo que se
+ * explica en `ColorRamp.filtrada`.
+ */
+export function saturar({ r, g, b }: Rgb, k: number): Rgb {
+  const L = 0.213 * r + 0.715 * g + 0.072 * b;
+  return { r: L + (r - L) * k, g: L + (g - L) * k, b: L + (b - L) * k };
+}
+
+/** Brillo de un color, como `filter: brightness()`: cada canal por `k`. */
+export function aclarar({ r, g, b }: Rgb, k: number): Rgb {
+  const tope = (c: number) => Math.min(255, c * k);
+  return { r: tope(r), g: tope(g), b: tope(b) };
+}
+
 /** Rampa precalculada de la paleta: 256 colores interpolados en OKLab. */
 export class ColorRamp {
   private lut: Rgb[] = [];
+  /** Las paradas de origen: con ellas se puede rehacer la rampa filtrada. */
+  private readonly stops: string[];
 
-  constructor(stops: string[]) {
+  constructor(stops: string[], filtro?: (c: Rgb) => Rgb) {
+    this.stops = stops;
     const labs = stops.map((s) => rgbToOklab(hexToRgb(s)));
     const n = labs.length;
     for (let i = 0; i < 256; i++) {
@@ -78,12 +99,28 @@ export class ColorRamp {
       const i1 = Math.min(n - 1, i0 + 1);
       const f = pos - i0;
       const a = labs[i0], b = labs[i1];
-      this.lut.push(oklabToRgb({
+      const color = oklabToRgb({
         L: a.L + (b.L - a.L) * f,
         a: a.a + (b.a - a.a) * f,
         b: a.b + (b.b - a.b) * f,
-      }));
+      });
+      this.lut.push(filtro ? filtro(color) : color);
     }
+  }
+
+  /**
+   * La misma rampa con el color ya pasado por un filtro.
+   *
+   * Es para hornear en el pigmento lo que si no tendria que hacer el
+   * navegador: el fondo de red de «La escala de la alimentacion» va sobre
+   * carmin y ahi la acuarela rosada no se ve, asi que se la aclaraba con un
+   * `filter` de CSS sobre el lienzo. Un filtro de CSS no se aplica una vez
+   * sino en cada repintado —y ese lienzo repinta treinta veces por segundo, a
+   * pantalla completa—, mientras que la rampa se filtra una sola vez al
+   * armarla y desde ahi el pincel ya sale del color correcto.
+   */
+  filtrada(filtro: (c: Rgb) => Rgb): ColorRamp {
+    return new ColorRamp(this.stops, filtro);
   }
 
   /** t en [0,1] -> color. */

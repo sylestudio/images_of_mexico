@@ -30,6 +30,19 @@ const BRUSHES = 6;
 const BRUSH_W = 7;
 /** Lo que opaca el borrador en cada pasada: menos de 1 para que no corte. */
 const ERASER_ALPHA = 0.75;
+/**
+ * Tope de fotogramas del ciclo.
+ *
+ * El ciclo dura ocho segundos y la fase mas rapida tarda 2,6 en trazar el
+ * dibujo entero: a 60 no se ve mejor que a 30, y cada fotograma de mas se
+ * paga dos veces porque el lienzo del Hero vive debajo del velo de cristal
+ * —y tambien del de la barra, arriba—. Un `backdrop-filter` no es un fondo:
+ * es un desenfoque de lo que haya detras, y repintar el lienzo obliga al
+ * navegador a volver a desenfocar media pantalla. Pidiendo el fotograma
+ * siempre pero pintando uno de cada dos, el desenfoque se recalcula la mitad
+ * de las veces y el trazado se ve igual.
+ */
+const MS_POR_FOTOGRAMA = 1000 / 40;
 
 /** Duracion de cada fase del ciclo, en ms. */
 const DRAW_MS = 2600;    // se trazan las lineas
@@ -206,6 +219,10 @@ export function createHeroReveal(img: ImageData, onFrame: () => void): HeroRevea
   // --------------------------------------------------------------- el reloj
 
   function tick(now: number): void {
+    raf = requestAnimationFrame(tick);
+    // El fotograma se pide siempre y se pinta cuando toca (ver
+    // `MS_POR_FOTOGRAMA`). En una pantalla de 60 Hz sale uno de cada dos.
+    if (now - last < MS_POR_FOTOGRAMA) return;
     // Un salto largo (pestaña en segundo plano) no se recupera de golpe.
     const dt = Math.min(50, now - last);
     last = now;
@@ -254,7 +271,6 @@ export function createHeroReveal(img: ImageData, onFrame: () => void): HeroRevea
     }
 
     onFrame();
-    raf = requestAnimationFrame(tick);
   }
 
   return {

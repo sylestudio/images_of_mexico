@@ -42,18 +42,36 @@ const NODOS_POR_RACIMO = 16;
 export interface CapaFondo {
   seccion: HTMLElement;
   canvas: HTMLCanvasElement;
+  /**
+   * La tinta de esta capa, si no es la de las demas. La escala va sobre
+   * carmin y ahi la acuarela rosada no se lee: esa capa pinta con la rampa ya
+   * aclarada (ver `pintarFondoDatos`). La red es una sola y se dibuja igual
+   * en todas; lo unico que cambia de una a otra es el color.
+   */
+  ramp?: ColorRamp;
 }
 
 interface Lienzo {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
+  /** La seccion de esta capa: con ella fuera de pantalla no se pinta. */
+  seccion: HTMLElement;
+  /** Si su seccion esta a la vista ahora mismo. */
+  visible: boolean;
+  /** La tinta con la que pinta esta capa. */
+  ramp: ColorRamp;
 }
 
 export function crearFondoRed(capas: CapaFondo[], o: Opciones) {
   const lienzos: Lienzo[] = [];
   for (const capa of capas) {
     const ctx = capa.canvas.getContext('2d');
-    if (ctx) lienzos.push({ canvas: capa.canvas, ctx });
+    if (ctx) {
+      lienzos.push({
+        canvas: capa.canvas, ctx, seccion: capa.seccion, visible: true,
+        ramp: capa.ramp ?? o.ramp,
+      });
+    }
   }
   let red: Red = { nodos: [], aristas: [] };
   // Donde queda la escena una vez pegada: a la izquierda del todo y bajo la
@@ -170,6 +188,12 @@ export function crearFondoRed(capas: CapaFondo[], o: Opciones) {
 
     const params = { ...o.params, aristaAncho: o.params.aristaAncho * dpr };
     for (const l of lienzos) {
+      // La capa de una seccion que no se ve no se pinta. Son dos lienzos de
+      // pantalla completa en `/historia` y las dos secciones estan a media
+      // pagina una de la otra: pintar la de abajo mientras se lee la de
+      // arriba era medir su caja, borrarla y volver a estampar la red entera
+      // —en `multiply`— para nadie, en cada fotograma.
+      if (!l.visible) continue;
       const caja = l.canvas.getBoundingClientRect();
       l.ctx.setTransform(1, 0, 0, 1, 0, 0);
       l.ctx.clearRect(0, 0, w, h);
@@ -177,7 +201,7 @@ export function crearFondoRed(capas: CapaFondo[], o: Opciones) {
       // le toca es el que cae dentro de su recuadro.
       l.ctx.setTransform(1, 0, 0, 1, (ancla.x - caja.left) * dpr, (ancla.y - caja.top) * dpr);
       l.ctx.globalCompositeOperation = 'multiply';
-      dibujarRed(l.ctx, red, o.ramp, params, 1);
+      dibujarRed(l.ctx, red, l.ramp, params, 1);
       l.ctx.globalCompositeOperation = 'source-over';
       l.ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
@@ -210,6 +234,7 @@ export function crearFondoRed(capas: CapaFondo[], o: Opciones) {
         if (e.isIntersecting) aLaVista.add(e.target);
         else aLaVista.delete(e.target);
       }
+      for (const l of lienzos) l.visible = aLaVista.has(l.seccion);
       visible = aLaVista.size > 0;
       if (visible) animar();
     }, { threshold: 0 });

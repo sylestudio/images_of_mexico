@@ -197,6 +197,31 @@ figura al dibujo. Después hay que apuntar `src/io/plantilla.ts` al SVG nuevo �
 capas, revisar `CAPA` en `figuras.py` y `CAPAS_ESPIRAL` en `espina.py`, que son
 los dos nombres que el horneado toma del export.
 
+### Cambiar las fotos de la dieta
+
+Las tres fotos del fondo de «La dieta de la milpa» tampoco se procesan en el
+build. Se dejan en `public/dieta/` tal como vengan y se hornean una vez:
+
+```bash
+python3 tools/fotos.py        # las tres; o se le pasan las rutas que sean
+```
+
+Las deja en 360 px de ancho y con el desenfoque y la desaturación que antes
+ponía el CSS metidos en el archivo. Las dos cosas son la misma idea: esas
+fotos se ven a pantalla completa, desenfocadas y bajo un velo, así que ni los
+píxeles de más ni la pasada de `filter` en cada composición llegan nunca a la
+pantalla. Son 988 KB que pasan a 40 KB, y tres capas de pantalla completa que
+dejan de filtrarse mientras se relevan.
+
+**Reescribe los archivos en el sitio y es idempotente**, como `aligerar.mjs`:
+una foto que ya está por debajo de 360 px se salta. El original no se guarda
+aparte —dejarlo en `public/` sería seguir desplegando un mega que nadie
+baja— y queda en el historial de git, que para eso está.
+
+Si alguna vez hay que cambiar cuánto desenfoca, el número vive en
+`DESENFOQUE_CSS` dentro de la herramienta y está en píxeles de pantalla: el
+encabezado del archivo explica cómo se traduce al tamaño con el que se guarda.
+
 ## Las tres rutas
 
 El sitio son tres páginas y nada más:
@@ -556,7 +581,9 @@ orden del argumento:
    ciencia, con las dos citas que están en el origen de la pieza.
 4. **La dieta de la milpa** — lo que sostiene al mito, con las tres fotos de
    `public/dieta/` relevándose de fondo bajo el velo crema. El relevo es CSS
-   puro (`mural.css`): no necesita script.
+   puro (`mural.css`): no necesita script. Las fotos vienen con el desenfoque
+   horneado (`tools/fotos.py`), así que el CSS no lleva `filter`: ver
+   *Cambiar las fotos de la dieta*.
 5. **Tlacuilo** — el oficio del que viene la forma de contar. **Falta el
    texto.**
 
@@ -1457,6 +1484,8 @@ public/backgroound/  LOS FRISOS DE CÓDICE DEL FONDO
 
 public/dieta/        EL FONDO DE «LA DIETA DE LA MILPA»
                      maiz.jpg · frijol.jpg · calabza.jpg (se relevan solas)
+                     van horneadas: 360 px con el desenfoque puesto, 40 KB
+                     las tres juntas (tools/fotos.py)
 
 public/Conceptos/    LA MESA DE REFERENCIAS DE «EL CONCEPTO»
                      una carpeta por grupo de la galería; los títulos y pies
@@ -1483,6 +1512,8 @@ tools/trazos.py      fuera del build · hornea las líneas del dibujo
 tools/espina.py      fuera del build · hornea el recorrido de la espiral
 tools/zonas.py       fuera del build · escribe el .zones.json del dibujo
                      los cuatro desde el SVG (numpy, scipy, scikit-image, Pillow)
+tools/fotos.py       fuera del build · hornea el desenfoque de las fotos de
+                     la dieta y las deja en 360 px (Pillow)
 tools/aligerar.mjs   fuera del build · recorta los decimales de los SVG (svgo)
 tools/registros.mjs  fuera del build · agrega gente al banco simulado
 tools/qr.mjs         fuera del build · el QR del enlace al alta (ver Sumarse)

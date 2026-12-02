@@ -95,6 +95,15 @@ export function trazarFiguraFondo(canvas: HTMLCanvasElement, seccion: HTMLElemen
   let ultimo = 0;
   /** Escala y origen del ultimo encuadre, para saber si cambio. */
   const marco = { w: 0, h: 0, escala: 1, ox: 0, oy: 0 };
+  /**
+   * Si hay que volver a medir la caja. Lo pide el observador de tamano y no
+   * el bucle: medir es `getBoundingClientRect()`, y pedirlo en cada fotograma
+   * obliga al navegador a recalcular la posicion de toda la pagina ahi mismo
+   * —mas todavia durante el scroll, que es cuando otro codigo acaba de
+   * escribir estilos y la medida ya no vale—. La caja de un fondo pegado
+   * solo cambia cuando cambia la ventana.
+   */
+  let remedir = false;
   const menos = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   /** Tramos por segundo: la figura entera en una vuelta, sean los que sean. */
@@ -238,7 +247,7 @@ export function trazarFiguraFondo(canvas: HTMLCanvasElement, seccion: HTMLElemen
       // Cuarenta cuadros bastan para una linea que se apaga en once segundos.
       if (dt >= 1 / 40) {
         ultimo = ahora;
-        if (encuadrar()) repintar();
+        if (remedir) remedido();
         // Un salto largo —la pestana estuvo al fondo— se da por un cuadro:
         // si no, el apagado de golpe borra la cola entera.
         avanzar(Math.min(dt, 0.1));
@@ -270,7 +279,19 @@ export function trazarFiguraFondo(canvas: HTMLCanvasElement, seccion: HTMLElemen
   }
 
   document.addEventListener('visibilitychange', animar);
-  window.addEventListener('resize', () => {
+
+  /** Mide y, si la caja cambio, rehace lo pintado. */
+  function remedido(): void {
+    remedir = false;
     if (encuadrar()) repintar();
-  });
+  }
+
+  /** Con el bucle parado nadie va a recoger el aviso: se mide aqui mismo. */
+  function avisarTamano(): void {
+    remedir = true;
+    if (!raf) remedido();
+  }
+
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(avisarTamano).observe(canvas);
+  else window.addEventListener('resize', avisarTamano);
 }

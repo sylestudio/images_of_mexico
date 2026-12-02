@@ -11,7 +11,7 @@
  * asi que las dos rutas llaman lo que les toca y hoy las muestras solo estan
  * en `/historia` (ver `./historia.ts`).
  */
-import type { ColorRamp } from '@core/render/palette';
+import { aclarar, saturar, type ColorRamp } from '@core/render/palette';
 import { medidasParaDibujo } from '@core/render/medidas';
 import { SENTIRES } from '@data/person';
 import { paintBlob } from '@ui/blob';
@@ -90,19 +90,37 @@ const LADO_PLANTILLA = 2000;
  * escala—, que es para lo que `./fondoRed` acepta varias capas.
  */
 let fondoDatos = false;
+
+/**
+ * Lo que hay que hacerle a la tinta para que se lea sobre el carmin de la
+ * escala: quitarle casi todo el color y subirle el brillo hasta que la red
+ * salga practicamente en blanco.
+ *
+ * Son los dos valores que estaban en el `filter` del lienzo en el HTML
+ * (`saturate(.3) brightness(2.1)`) y ahora van en la rampa: asi el navegador
+ * no tiene que filtrar un lienzo de pantalla completa en cada repintado. Lo
+ * que sigue en el HTML es el `mix-blend-screen`, que no es color sino como se
+ * funde con el fondo, y eso si tiene que pasar al componer.
+ */
+const ESCALA_SATURACION = 0.3;
+const ESCALA_BRILLO = 2.1;
+
 const CAPAS_FONDO = [
   { seccion: 'datos', lienzo: 'datos-red' },
   { seccion: 'mito', lienzo: 'mito-red' },
-  { seccion: 'escala', lienzo: 'escala-red' },
+  { seccion: 'escala', lienzo: 'escala-red', aclarada: true },
 ];
 
 export function pintarFondoDatos(ramp: ColorRamp): void {
   if (fondoDatos) return;
+  const clara = ramp.filtrada((c) => aclarar(saturar(c, ESCALA_SATURACION), ESCALA_BRILLO));
   const capas: CapaFondo[] = [];
   for (const c of CAPAS_FONDO) {
     const seccion = document.getElementById(c.seccion);
     const lienzo = document.getElementById(c.lienzo) as HTMLCanvasElement | null;
-    if (seccion && lienzo) capas.push({ seccion, canvas: lienzo });
+    if (seccion && lienzo) {
+      capas.push({ seccion, canvas: lienzo, ramp: c.aclarada ? clara : undefined });
+    }
   }
   if (!capas.length) return;
   fondoDatos = true;
