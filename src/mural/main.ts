@@ -942,13 +942,18 @@ function paint(): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, view.width, view.height);
   // El cartel viene en el lienzo del lapiz, con la lupa ya puesta: se estampa
-  // tal cual —en multiply, que es como se compone todo el pigmento— y encima
-  // va la red.
-  if (red) {
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(trazado.lienzo, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-  }
+  // tal cual y encima va la red.
+  //
+  // Iba en `multiply`, que es como se compone todo el pigmento, y ahi no
+  // componia nada: el lienzo se acaba de borrar dos lineas mas arriba, y
+  // mezclar con un fondo transparente da exactamente la fuente. Era una
+  // pasada de pantalla completa en el modo caro para llegar al mismo pixel.
+  // Medido en este lienzo (3,4 Mpx): 3,96 ms en `multiply` contra 1,12 en
+  // `source-over`, y comprobado que no cambia ni un canal de un pixel.
+  //
+  // La red de abajo si va en `multiply`: esa cae encima del cartel ya
+  // estampado y ahi la mezcla es la que tine el dibujo.
+  if (red) ctx.drawImage(trazado.lienzo, 0, 0);
 
   // De aqui en mas se dibuja en coordenadas de trabajo, corridas por la lupa.
   ctx.setTransform(1, 0, 0, 1, origenX(), origenY());
@@ -1023,6 +1028,32 @@ const PULSE_MS = 1500;
  * libre.
  */
 const FPS = tactil ? 30 : 60;
+
+/**
+ * Y si la maquina no los da, se bajan solos.
+ *
+ * Los 60 del escritorio son una apuesta sobre el equipo de enfrente, y en uno
+ * que no llega salen al reves de como se pidieron: el bucle no pinta mas
+ * rapido, pero si ocupa el hilo en cada vuelta y lo que se arruina es el
+ * scroll de la pagina entera. Y ese lienzo no mide lo mismo en todas partes
+ * —llena la caja, asi que en un monitor grande son 3,4 megapixeles contra el
+ * millon y pico de un telefono— de modo que no hay un numero bueno para
+ * todos.
+ *
+ * Asi que no se adivina, se mira: si pasan `PACIENCIA` cuadros seguidos que
+ * tardaron mas de `CUADRO_LENTO`, el objetivo baja a 30 y ahi se queda. En un
+ * equipo que si llega no cambia nada y los 60 se conservan, que es con lo que
+ * se midio el lapiz trazando el cartel (ver el revert de los 24 fps).
+ *
+ * Baja y no vuelve a subir a proposito: ir y venir entre 30 y 60 se ve peor
+ * que quedarse en 30, y lo que lo disparo —el tamano del lienzo, la maquina—
+ * no suele cambiar a media visita.
+ */
+const CUADRO_LENTO = 0.024;
+const PACIENCIA = 24;
+let objetivoFps = FPS;
+let cuadrosLentos = 0;
+
 let animRaf = 0;
 let ultimoFrame = 0;
 let muralVisible = true;
@@ -1068,7 +1099,18 @@ function animar(): void {
     animRaf = 0;
     if (!quiereAnimar()) return;
     const dt = Math.min(0.1, (ahora - ultimoFrame) / 1000);
-    if (dt >= 1 / FPS) {
+    if (dt >= 1 / objetivoFps) {
+      // Lo que tarda un cuadro en llegar es la unica medida honesta de si la
+      // maquina da los que se le piden: el coste de pintar no se puede
+      // cronometrar aqui —las ordenes del lienzo se encolan y vuelven antes
+      // de haberse ejecutado— pero si no llega, el cuadro siguiente tarda.
+      if (objetivoFps > 30) {
+        if (dt > CUADRO_LENTO) {
+          if (++cuadrosLentos >= PACIENCIA) { objetivoFps = 30; cuadrosLentos = 0; }
+        } else if (cuadrosLentos > 0) {
+          cuadrosLentos--;
+        }
+      }
       ultimoFrame = ahora;
       trazado.avanzar(dt);
       if (red) redViva = evadir(red, cursor, RENDER.red, dt);
@@ -1999,9 +2041,6 @@ function initLanding(): void {
   }
 
   if (hero && (heroContent || heroBg) && !reduceMotion) {
-    // El CSS saca `filter` de la transicion en el mismo ancho (ver
-    // `.hero-exit-target` en `mural.css`).
-    const sinDesenfoque = angosto() || tactil;
     let ticking = false;
     // El alto del Hero queda medido, igual que para la barra. Leer
     // `offsetHeight` aqui era pedirle al navegador la posicion de todo en cada
@@ -2023,12 +2062,14 @@ function initLanding(): void {
       if (heroContent) {
         heroContent.style.opacity = String(Math.max(0, 1 - t * 1.15));
         heroContent.style.transform = `translate3d(0, ${-t * 44}px, 0) scale(${1 - t * 0.06})`;
-        // En el telefono se va el desenfoque. La placa del Hero ya desenfoca
-        // lo que tiene detras (`backdrop-filter`), asi que animar encima un
-        // `filter: blur` es desenfocar media pantalla dos veces en cada
-        // fotograma del scroll, y era lo que lo hacia ir a tirones. Lo que
-        // queda —opacidad y desplazamiento— lo compone la GPU sola.
-        if (!sinDesenfoque) heroContent.style.filter = `blur(${t * 6}px)`;
+        // Sin desenfoque, y ahora tampoco en el escritorio. Se quito primero
+        // del telefono —el velo del Hero ya desenfoca lo que tiene detras, y
+        // animar encima un `filter: blur` es desenfocar media pantalla dos
+        // veces en cada fotograma del scroll— y resulta que es justo en el
+        // escritorio donde mas cuesta: el lienzo de abajo es el triple de
+        // grande y el bucle del mural corre al doble. Lo que queda —opacidad
+        // y desplazamiento— lo compone la GPU sola, que es como el telefono
+        // viene haciendo esta salida.
       }
       if (heroBg) {
         heroBg.style.opacity = String(Math.max(0.15, 1 - t * 0.7));

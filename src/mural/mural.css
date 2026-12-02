@@ -18,8 +18,13 @@
 
   .glass-nav {
     background: rgb(255 253 248 / 0.82);
-    backdrop-filter: blur(16px) saturate(1.2);
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    /* Diez y no dieciseis. Un desenfoque cuesta por el radio, esta es la
+       unica caja de cristal que esta siempre en pantalla y de ancho
+       completo, y se recalcula cada vez que cambia algo detras —o sea en
+       cada fotograma del scroll—. Detras de un fondo al 82 % la diferencia
+       entre diez y dieciseis no se distingue. */
+    backdrop-filter: blur(10px) saturate(1.2);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
     border-bottom: 1px solid rgb(255 255 255 / 0.85);
     box-shadow: 0 4px 24px rgb(43 38 32 / 0.04);
     /* El `backdrop-filter` no entra en la transicion: animar un desenfoque
@@ -157,8 +162,8 @@
       rgb(255 253 248 / 0.76) 0%,
       rgb(250 246 238 / 0.56) 100%
     );
-    backdrop-filter: blur(16px) saturate(1.2);
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
     border: 1px solid rgb(255 255 255 / 0.82);
     outline: 1px solid rgb(60 48 30 / 0.07);
     box-shadow:
@@ -168,16 +173,16 @@
 
   .glass-pill {
     background: rgb(255 253 248 / 0.68);
-    backdrop-filter: blur(12px) saturate(1.15);
-    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+    backdrop-filter: blur(8px) saturate(1.15);
+    -webkit-backdrop-filter: blur(8px) saturate(1.15);
     border: 1px solid rgb(255 255 255 / 0.85);
     box-shadow: 0 4px 14px rgb(43 38 32 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.9);
   }
 
   .glass-btn {
     background: rgb(255 253 248 / 0.66);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgb(255 255 255 / 0.88);
     outline: 1px solid rgb(60 48 30 / 0.12);
     color: var(--color-ink);
@@ -203,6 +208,11 @@
      adivinaba detras de ellas era un pixel de acuarela. El cristal de verdad
      se queda donde se lo mira: la barra, el velo del Hero y su placa
      central, que son tres cajas y no treinta.
+
+     En el escritorio se quedan las diez, que ahi si se ven, pero con el
+     radio bajado: es un monitor el que tiene el lienzo grande debajo y el
+     bucle del mural al doble de fotogramas, asi que el escritorio no es el
+     sitio holgado que parecia.
      ------------------------------------------------------------------ */
 
   @media (width < 560px) {
